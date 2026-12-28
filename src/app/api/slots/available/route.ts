@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerSupabaseClient } from '@/lib/supabase-server'
-import { isSameDayBookingWindowActive } from '@/lib/utils'
 
 export async function GET(request: NextRequest) {
   const supabase = await createServerSupabaseClient()
@@ -9,15 +8,11 @@ export async function GET(request: NextRequest) {
   const now = new Date()
   const nowPST = new Date(now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' }))
 
-  // Normally the earliest bookable day is always tomorrow, with a 10pm PST
-  // cutoff shifting that to the day after if it's already late. Through the
-  // temporary same-day booking window (applications due 11/30), today's own
-  // slots stay bookable until 1pm PST instead.
-  const sameDayWindowActive = isSameDayBookingWindowActive(nowPST)
-  const cutoffHour = sameDayWindowActive ? 13 : 22
-  const daysToAdd = nowPST.getHours() >= cutoffHour
-    ? (sameDayWindowActive ? 1 : 2)
-    : (sameDayWindowActive ? 0 : 1)
+  // No cutoff — today's own slots stay bookable right up until they start,
+  // so a mentor can add a last-minute slot and have it show up immediately.
+  // The start_time > now filter below is what actually excludes anything
+  // that's already elapsed.
+  const daysToAdd = 0
 
   // The 8 PST calendar days we actually want to show, as 'en-CA' (YYYY-MM-DD)
   // keys — computed the same way the slots get bucketed below, so "total"
