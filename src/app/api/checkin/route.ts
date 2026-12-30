@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { alertIfDuplicatePhone } from '@/lib/duplicate-phone-alert'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -83,6 +84,16 @@ export async function POST(request: NextRequest) {
       `CRITICAL: booking insert failed for queue entry ${queueEntry.id} (${studentEmail}):`,
       bookingError
     )
+  }
+
+  if (booking) {
+    await alertIfDuplicatePhone({
+      supabase,
+      studentPhone: body.studentPhone,
+      studentEmail,
+      studentName,
+      excludeBookingId: booking.id,
+    })
   }
 
   // Also save intake answers to booking_question_answers so they show in student profile
