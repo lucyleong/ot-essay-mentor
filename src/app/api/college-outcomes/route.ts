@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
+export async function GET(request: NextRequest) {
+  const email = request.nextUrl.searchParams.get('email')?.trim().toLowerCase()
+
+  if (!email) {
+    return NextResponse.json({ error: 'Missing email' }, { status: 400 })
+  }
+
+  const { data, error } = await supabase
+    .from('college_outcomes')
+    .select('id, school_name, decision, submitted_at')
+    .eq('student_email', email)
+    .order('submitted_at', { ascending: false })
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  return NextResponse.json({ outcomes: data ?? [] })
+}
+
+export async function POST(request: NextRequest) {
+  const body = await request.json()
+  const email      = body.email?.trim().toLowerCase()
+  const schoolName = body.schoolName?.trim()
+  const decision   = body.decision
+
+  if (!email || !schoolName || !decision) {
+    return NextResponse.json({ error: 'Missing email, school name, or decision' }, { status: 400 })
+  }
+
+  if (!['accepted', 'rejected', 'waitlisted'].includes(decision)) {
+    return NextResponse.json({ error: 'Invalid decision' }, { status: 400 })
+  }
+
+  const { error } = await supabase
+    .from('college_outcomes')
+    .insert({
+      student_email: email,
+      school_name:   schoolName,
+      decision,
+    })
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  return NextResponse.json({ ok: true })
+}
