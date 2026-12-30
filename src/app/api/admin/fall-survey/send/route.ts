@@ -41,11 +41,17 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+  // Dedupe by phone, not email — the same student can have multiple
+  // bookings under different emails (e.g. a personal Gmail on one booking,
+  // a school @ousd.org address on another), which would otherwise double-
+  // text the same phone number.
+  const normalizePhone = (p: string | null) => (p ?? '').replace(/\D/g, '')
+
   const { data: alreadyInvited } = await supabase
     .from('fall_survey_invites')
-    .select('student_email')
+    .select('student_phone')
 
-  const invitedEmails = new Set((alreadyInvited ?? []).map(r => r.student_email))
+  const invitedPhones = new Set((alreadyInvited ?? []).map(r => normalizePhone(r.student_phone)))
 
   const inRange = (b: any) => {
     const slot = Array.isArray(b.appointment_slots) ? b.appointment_slots[0] : b.appointment_slots
@@ -53,16 +59,24 @@ export async function POST(request: NextRequest) {
     return !!start && start >= startDate && start <= endDate
   }
 
-  const seen = new Set<string>()
-  const recipients: { email: string; name: string; phone: string }[] = []
+  const byPhone = new Map<string, { email: string; name: string; phone: string }>()
 
   for (const b of bookings ?? []) {
     if (!inRange(b)) continue
     const email = b.student_email?.trim().toLowerCase()
-    if (!email || seen.has(email) || invitedEmails.has(email)) continue
-    seen.add(email)
-    recipients.push({ email, name: b.student_name, phone: b.student_phone })
+    const phone = normalizePhone(b.student_phone)
+    if (!email || !phone || invitedPhones.has(phone)) continue
+
+    const existing = byPhone.get(phone)
+    if (!existing) {
+      byPhone.set(phone, { email, name: b.student_name, phone: b.student_phone })
+    } else if (!existing.email.endsWith('@gmail.com') && email.endsWith('@gmail.com')) {
+      // Prefer a personal Gmail address over a school one for the survey link
+      byPhone.set(phone, { email, name: b.student_name, phone: b.student_phone })
+    }
   }
+
+  const recipients = Array.from(byPhone.values())
 
   if (preview) {
     return NextResponse.json({ wouldSend: recipients.length, recipients })
