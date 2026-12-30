@@ -168,31 +168,38 @@ if (bookingError) {
     console.error('Failed to mark slot as booked:', markBookedError)
   }
 
-// Check for duplicate phone number across upcoming bookings and alert if found
+// Check for this phone number appearing under a different email anywhere in
+  // the system — not just upcoming bookings — and alert if found. This never
+  // merges anything automatically (a shared family phone, e.g. siblings,
+  // is common and legitimate); it only gives the admin a heads-up to review
+  // and merge by hand if it turns out to be the same person.
   if (body.studentPhone) {
     try {
+      const normalizePhone = (p: string) => p.replace(/\D/g, '')
+      const newPhoneNormalized = normalizePhone(body.studentPhone)
+
       const { data: phoneMatches } = await supabase
         .from('student_bookings')
-        .select('id, student_name, student_email, appointment_slots(start_time)')
-        .eq('student_phone', body.studentPhone)
+        .select('id, student_name, student_email, student_phone, appointment_slots(start_time)')
+        .not('student_phone', 'is', null)
         .is('cancelled_at', null)
         .neq('id', booking.id)
 
-      const upcomingPhoneMatches = (phoneMatches ?? []).filter((b: any) => {
-        const slot = b.appointment_slots
-        return slot && new Date(slot.start_time) > new Date()
-      })
+      const samePhoneDifferentEmail = (phoneMatches ?? []).filter((b: any) =>
+        normalizePhone(b.student_phone) === newPhoneNormalized &&
+        b.student_email?.toLowerCase() !== body.studentEmail.toLowerCase().trim()
+      )
 
-      if (upcomingPhoneMatches.length > 0) {
-        const names = upcomingPhoneMatches.map((b: any) => `${b.student_name} (${b.student_email})`).join(', ')
+      if (samePhoneDifferentEmail.length > 0) {
+        const names = samePhoneDifferentEmail.map((b: any) => `${b.student_name} (${b.student_email})`).join(', ')
         await sendEmail({
           to: process.env.PROGRAM_ACCOUNT_EMAIL!,
-          subject: `⚠️ Duplicate phone number detected — possible double booking`,
+          subject: `⚠️ Same phone number, different email — please review`,
           html: `
-            <p>A student just booked an appointment using a phone number that's already associated with another upcoming booking.</p>
+            <p>A student just booked an appointment using a phone number that's already on file under a different email.</p>
             <p><strong>New booking:</strong> ${body.firstName} ${body.lastName} (${body.studentEmail})</p>
             <p><strong>Same phone number also used by:</strong> ${names}</p>
-            <p>This may be a legitimate family phone or an attempt to game the system. Please review.</p>
+            <p>This may be the same person using a different email, or a legitimate shared/family phone (e.g. siblings) — we never merge these automatically. Please review and merge by hand if it's the same person.</p>
           `,
           notificationType: 'duplicate_phone_alert',
           recipientType: 'mentor',
