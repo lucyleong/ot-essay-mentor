@@ -21,6 +21,20 @@ const decisionColors: Record<Outcome['decision'], { bg: string; color: string }>
   waitlisted: { bg: '#FAEEDA', color: '#854F0B' },
 }
 
+function PageHeader() {
+  return (
+    <div style={{ background: '#582C83', marginBottom: 32 }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '20px 1rem', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <img src="/bulldog.png" alt="Oakland Tech Bulldog" style={{ width: 50, height: 50, objectFit: 'contain', flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ color: '#EEEDFE', fontSize: 11, fontWeight: 500, letterSpacing: '.06em', textTransform: 'uppercase', margin: '0 0 2px' }}>Oakland Tech</p>
+          <h1 style={{ color: '#ffffff', fontSize: 18, fontWeight: 500, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>College Essay Mentor Program</h1>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function CollegeOutcomesForm() {
   const searchParams = useSearchParams()
   const email = (searchParams.get('email') ?? '').trim().toLowerCase()
@@ -71,14 +85,19 @@ function CollegeOutcomesForm() {
 
   if (!email) {
     return (
-      <main style={{ maxWidth: 500, margin: '0 auto', padding: '3rem 1rem', textAlign: 'center' }}>
-        <p style={{ color: '#888780' }}>This link is missing some information. Please use the link we sent you.</p>
+      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
+        <PageHeader />
+        <div style={{ maxWidth: 500, margin: '0 auto', padding: '1rem 1rem 3rem', textAlign: 'center' }}>
+          <p style={{ color: '#888780' }}>This link is missing some information. Please use the link we sent you.</p>
+        </div>
       </main>
     )
   }
 
   return (
-    <main style={{ maxWidth: 500, margin: '0 auto', padding: '2rem 1rem' }}>
+    <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
+      <PageHeader />
+      <div style={{ maxWidth: 500, margin: '0 auto', padding: '0 1rem 2rem' }}>
       <h1 style={{ fontSize: 20, fontWeight: 500, margin: '0 0 4px' }}>How did it go?</h1>
       <p style={{ fontSize: 14, color: '#5F5E5A', margin: '0 0 24px' }}>
         Tell us which schools you've heard from — come back and add more any time you hear from another one.
@@ -151,6 +170,7 @@ function CollegeOutcomesForm() {
           </div>
         </div>
       )}
+      </div>
     </main>
   )
 }
