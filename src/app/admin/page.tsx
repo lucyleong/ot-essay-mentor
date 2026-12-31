@@ -2340,20 +2340,25 @@ const exportHeaders = await getAuthHeader()
                       </div>
                     )}
 
-                    <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 10px' }}>Individual responses ({fallSurveyResults.responses.length})</p>
-                    {fallSurveyResults.responses.length === 0 && (
-                      <p style={{ fontSize: 13, color: '#888780' }}>No responses yet.</p>
-                    )}
-                    {fallSurveyResults.responses.map((r: any) => (
-                      <div key={r.id} style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1rem', marginBottom: 10 }}>
-                        <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 4px' }}>{r.student_name || r.student_email}</p>
-                        {r.additional_comments && (
-                          <p style={{ fontSize: 13, color: '#5F5E5A', margin: '6px 0 0', fontStyle: 'italic' }}>
-                            "{r.additional_comments}"{r.is_anonymous_to_mentor ? ' (anonymous to mentor)' : ''}
-                          </p>
-                        )}
-                      </div>
-                    ))}
+                    {(() => {
+                      const withComments = fallSurveyResults.responses.filter((r: any) => r.additional_comments)
+                      return (
+                        <>
+                          <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 10px' }}>Comments ({withComments.length})</p>
+                          {withComments.length === 0 && (
+                            <p style={{ fontSize: 13, color: '#888780' }}>No comments yet.</p>
+                          )}
+                          {withComments.map((r: any) => (
+                            <div key={r.id} style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1rem', marginBottom: 10 }}>
+                              <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 4px' }}>{r.student_name || r.student_email}</p>
+                              <p style={{ fontSize: 13, color: '#5F5E5A', margin: '6px 0 0', fontStyle: 'italic' }}>
+                                "{r.additional_comments}"{r.is_anonymous_to_mentor ? ' (anonymous to mentor)' : ''}
+                              </p>
+                            </div>
+                          ))}
+                        </>
+                      )
+                    })()}
                   </>
                 )}
               </div>
