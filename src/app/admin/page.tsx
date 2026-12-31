@@ -157,7 +157,13 @@ const [chartsReady, setChartsReady] = useState(false)
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
     const panel = params.get('panel')
-    if (panel) setActivePanel(panel)
+    if (panel) {
+      setActivePanel(panel)
+      // Deep-linking straight into a grouped sub-item (e.g. from a student
+      // profile's back button) should open its group, not leave it hidden.
+      const group = (navItems.find(item => item.key === panel) as any)?.group
+      if (group) setOpenGroups(g => ({ ...g, [group]: true }))
+    }
   }, [])
 
  const [menuOpen, setMenuOpen] = useState(false)
@@ -180,6 +186,8 @@ const [chartsReady, setChartsReady] = useState(false)
 const [reportsLoading, setReportsLoading] = useState(false)
 const [fallSurveyResults, setFallSurveyResults] = useState<any>(null)
 const [fallSurveyResultsLoading, setFallSurveyResultsLoading] = useState(false)
+const [collegeOutcomesResults, setCollegeOutcomesResults] = useState<any>(null)
+const [collegeOutcomesLoading, setCollegeOutcomesLoading] = useState(false)
   const [error,       setError]       = useState<string | null>(null)
   const [endSessionConfirm, setEndSessionConfirm] = useState('')
 const [endingSession,     setEndingSession]     = useState(false)
@@ -217,7 +225,7 @@ const [bookingMeetingType, setBookingMeetingType] = useState<'all' | 'virtual' |
 const [bookingStatus, setBookingStatus] = useState<'all' | 'upcoming' | 'completed' | 'cancelled' | 'available' | 'expired' | 'issues'>('all')
 const [scheduleSlots, setScheduleSlots] = useState<any[]>([])
 const [programEndDate, setProgramEndDate] = useState('')
-const [settingsOpen, setSettingsOpen] = useState(false)
+const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({ settings: false, finalsurvey: false })
 const [cancelMentorId, setCancelMentorId] = useState('')
 const [cancelMentorSlots, setCancelMentorSlots] = useState<any[]>([])
 const [shadowLinks, setShadowLinks] = useState<any[]>([])
@@ -250,6 +258,7 @@ const [savingResources, setSavingResources] = useState(false)
 
   useEffect(() => {
     if (activePanel === 'fallsurvey' && !fallSurveyResults) loadFallSurveyResults()
+    if (activePanel === 'collegeoutcomes' && !collegeOutcomesResults) loadCollegeOutcomesResults()
   }, [activePanel])
 
   useEffect(() => {
@@ -843,19 +852,29 @@ async function toggleMentorVirtual(mentor: Mentor) {
     setFallSurveyResultsLoading(false)
   }
 
+  async function loadCollegeOutcomesResults() {
+    setCollegeOutcomesLoading(true)
+    const res = await fetch('/api/admin/college-outcomes/list', { headers: await getAuthHeader() })
+    const data = await res.json()
+    setCollegeOutcomesResults(data)
+    setCollegeOutcomesLoading(false)
+  }
+
 const navItems = [
     { key: 'reports',   label: 'Reports' },
-    { key: 'fallsurvey', label: 'Fall Survey' },
     { key: 'bookings',  label: 'Appointments' },
     { key: 'schedules', label: 'Scheduling' },
     { key: 'walkin',    label: 'Walk-in Queue' },
-    { key: 'mentors',   label: 'Mentors' },
+    { key: 'finalsurvey', label: 'Final Survey' },
+{ key: 'fallsurvey',      label: 'Fall Survey',       indent: true, group: 'finalsurvey' },
+{ key: 'collegeoutcomes', label: 'College Outcomes',  indent: true, group: 'finalsurvey' },
   { key: 'settings',  label: 'Settings' },
-{ key: 'program',   label: 'Program Settings', indent: true },
-{ key: 'qrcodes',   label: 'QR Codes', indent: true },
-{ key: 'resources', label: 'Mentor Resources', indent: true },
-{ key: 'calendar',  label: 'Google Calendar', indent: true },
-{ key: 'session',   label: 'End Session', indent: true },
+{ key: 'mentors',   label: 'Mentors', indent: true, group: 'settings' },
+{ key: 'program',   label: 'Program Settings', indent: true, group: 'settings' },
+{ key: 'qrcodes',   label: 'QR Codes', indent: true, group: 'settings' },
+{ key: 'resources', label: 'Mentor Resources', indent: true, group: 'settings' },
+{ key: 'calendar',  label: 'Google Calendar', indent: true, group: 'settings' },
+{ key: 'session',   label: 'End Session', indent: true, group: 'settings' },
   ]
 
   return (
@@ -883,10 +902,10 @@ const navItems = [
             borderTop: '0.5px solid #e8e6de',
           }}>
            {navItems.map(item => (
-  item.key === 'settings' ? (
+  item.key === 'settings' || item.key === 'finalsurvey' ? (
     <button
       key={item.key}
-      onClick={() => setSettingsOpen(!settingsOpen)}
+      onClick={() => setOpenGroups(g => ({ ...g, [item.key]: !g[item.key] }))}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '9px 16px', fontSize: 13, cursor: 'pointer',
@@ -894,9 +913,9 @@ const navItems = [
         fontWeight: 400, border: 'none', width: '100%', textAlign: 'left',
       }}
     >
-      Settings {settingsOpen ? '▾' : '▸'}
+      {item.label} {openGroups[item.key] ? '▾' : '▸'}
     </button>
-  ) : item.indent && !settingsOpen ? null : (
+  ) : item.indent && !openGroups[(item as any).group] ? null : (
     <button
       key={item.key}
       onClick={() => {
@@ -948,10 +967,10 @@ fontSize: item.indent ? 13 : 15,
 <p style={{ fontSize: 11, color: '#888780', margin: 0 }}>Oakland Tech<br />College Essay Mentor Program</p>        </div>
 
        {navItems.map(item => (
-  item.key === 'settings' ? (
+  item.key === 'settings' || item.key === 'finalsurvey' ? (
     <button
       key={item.key}
-      onClick={() => setSettingsOpen(!settingsOpen)}
+      onClick={() => setOpenGroups(g => ({ ...g, [item.key]: !g[item.key] }))}
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
         padding: '9px 16px', fontSize: 13, cursor: 'pointer',
@@ -959,9 +978,9 @@ fontSize: item.indent ? 13 : 15,
         fontWeight: 400, border: 'none', width: '100%', textAlign: 'left',
       }}
     >
-      Settings {settingsOpen ? '▾' : '▸'}
+      {item.label} {openGroups[item.key] ? '▾' : '▸'}
     </button>
-  ) : item.indent && !settingsOpen ? null : (
+  ) : item.indent && !openGroups[(item as any).group] ? null : (
     <button
       key={item.key}
      onClick={() => {
@@ -2374,7 +2393,23 @@ const exportHeaders = await getAuthHeader()
                         </>
                       )
                     })()}
-
+                  </>
+                )}
+              </div>
+            )}
+{/* COLLEGE OUTCOMES */}
+            {activePanel === 'collegeoutcomes' && (
+              <div>
+                <h1 style={{ fontSize: 20, fontWeight: 500, margin: '0 0 4px' }}>College Outcomes</h1>
+                <p style={{ fontSize: 13, color: '#888780', margin: '0 0 20px' }}>
+                  What students have told us about their admissions decisions.
+                </p>
+                {collegeOutcomesLoading || !collegeOutcomesResults ? (
+                  <p style={{ fontSize: 13, color: '#888780' }}>Loading...</p>
+                ) : collegeOutcomesResults.collegeOutcomes.length === 0 ? (
+                  <p style={{ fontSize: 13, color: '#888780' }}>No decisions reported yet.</p>
+                ) : (
+                  <>
                     {(() => {
                       const decisionLabels: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', waitlisted: 'Waitlisted' }
                       const decisionColors: Record<string, { bg: string; color: string }> = {
@@ -2382,54 +2417,46 @@ const exportHeaders = await getAuthHeader()
                         rejected:   { bg: '#FCEBEB', color: '#791F1F' },
                         waitlisted: { bg: '#FAEEDA', color: '#854F0B' },
                       }
-                      const outcomes = fallSurveyResults.collegeOutcomes ?? []
                       return (
                         <>
-                          <p style={{ fontWeight: 500, fontSize: 14, margin: '24px 0 10px' }}>College admissions decisions ({outcomes.length})</p>
-                          {outcomes.length === 0 ? (
-                            <p style={{ fontSize: 13, color: '#888780' }}>No decisions reported yet.</p>
-                          ) : (
-                            <>
-                              <div style={{ display: 'flex', gap: 16, marginBottom: 14, fontSize: 13 }}>
-                                {(fallSurveyResults.decisionCounts ?? []).map(([decision, count]: [string, number]) => (
-                                  <span key={decision} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                                    <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 12, fontWeight: 500, background: decisionColors[decision]?.bg ?? '#F1EFE8', color: decisionColors[decision]?.color ?? '#5F5E5A' }}>
-                                      {decisionLabels[decision] ?? decision}
-                                    </span>
-                                    {count}
+                          <div style={{ display: 'flex', gap: 16, marginBottom: 14, fontSize: 13 }}>
+                            {collegeOutcomesResults.decisionCounts.map(([decision, count]: [string, number]) => (
+                              <span key={decision} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 12, fontWeight: 500, background: decisionColors[decision]?.bg ?? '#F1EFE8', color: decisionColors[decision]?.color ?? '#5F5E5A' }}>
+                                  {decisionLabels[decision] ?? decision}
+                                </span>
+                                {count}
+                              </span>
+                            ))}
+                          </div>
+                          {(() => {
+                            // School is free text, so this only catches casing/spacing
+                            // differences ("Harvard" vs "harvard") — not spelled-out
+                            // variants like "Harvard University" vs "Harvard".
+                            const repeated = collegeOutcomesResults.schoolCounts.filter(([, count]: [string, number]) => count > 1)
+                            return repeated.length > 0 && (
+                              <div style={{ marginBottom: 14, fontSize: 13 }}>
+                                <span style={{ color: '#888780', marginRight: 8 }}>Mentioned more than once:</span>
+                                {repeated.map(([school, count]: [string, number]) => (
+                                  <span key={school} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 14 }}>
+                                    <span style={{ fontWeight: 500 }}>{school}</span>
+                                    <span style={{ color: '#888780' }}>({count})</span>
                                   </span>
                                 ))}
                               </div>
-                              {(() => {
-                                // School is free text, so this only catches casing/spacing
-                                // differences ("Harvard" vs "harvard") — not spelled-out
-                                // variants like "Harvard University" vs "Harvard".
-                                const repeated = (fallSurveyResults.schoolCounts ?? []).filter(([, count]: [string, number]) => count > 1)
-                                return repeated.length > 0 && (
-                                  <div style={{ marginBottom: 14, fontSize: 13 }}>
-                                    <span style={{ color: '#888780', marginRight: 8 }}>Mentioned more than once:</span>
-                                    {repeated.map(([school, count]: [string, number]) => (
-                                      <span key={school} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 14 }}>
-                                        <span style={{ fontWeight: 500 }}>{school}</span>
-                                        <span style={{ color: '#888780' }}>({count})</span>
-                                      </span>
-                                    ))}
-                                  </div>
-                                )
-                              })()}
-                              {outcomes.map((o: any) => (
-                                <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem', marginBottom: 8 }}>
-                                  <div>
-                                    <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 2px' }}>{o.studentName || o.studentEmail}</p>
-                                    <p style={{ fontSize: 13, color: '#5F5E5A', margin: 0 }}>{o.schoolName}</p>
-                                  </div>
-                                  <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 500, background: decisionColors[o.decision]?.bg ?? '#F1EFE8', color: decisionColors[o.decision]?.color ?? '#5F5E5A' }}>
-                                    {decisionLabels[o.decision] ?? o.decision}
-                                  </span>
-                                </div>
-                              ))}
-                            </>
-                          )}
+                            )
+                          })()}
+                          {collegeOutcomesResults.collegeOutcomes.map((o: any) => (
+                            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem', marginBottom: 8 }}>
+                              <div>
+                                <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 2px' }}>{o.studentName || o.studentEmail}</p>
+                                <p style={{ fontSize: 13, color: '#5F5E5A', margin: 0 }}>{o.schoolName}</p>
+                              </div>
+                              <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 500, background: decisionColors[o.decision]?.bg ?? '#F1EFE8', color: decisionColors[o.decision]?.color ?? '#5F5E5A' }}>
+                                {decisionLabels[o.decision] ?? o.decision}
+                              </span>
+                            </div>
+                          ))}
                         </>
                       )
                     })()}

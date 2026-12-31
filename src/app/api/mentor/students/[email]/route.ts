@@ -88,6 +88,12 @@ export async function GET(
     .select('alias_email')
     .eq('student_email', studentEmail)
 
+  const { data: collegeOutcomes } = await serviceSupabase
+    .from('college_outcomes')
+    .select('id, school_name, decision, submitted_at')
+    .eq('student_email', studentEmail)
+    .order('submitted_at', { ascending: false })
+
   // Generate signed URLs for file uploads
   const bookingsWithUrls = await Promise.all((bookings ?? []).map(async (booking: any) => {
     const essaysWithUrls = await Promise.all((booking.student_essays ?? []).map(async (essay: any) => {
@@ -109,5 +115,6 @@ export async function GET(
     mentorId: mentor?.id ?? null,
     canonicalEmail: studentEmail,
     aliasEmails: (aliases ?? []).map(a => a.alias_email),
+    collegeOutcomes: collegeOutcomes ?? [],
   })
 }

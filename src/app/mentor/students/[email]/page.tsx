@@ -44,6 +44,13 @@ type BookingWithAnswers = {
 
 
 
+const decisionLabels: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', waitlisted: 'Waitlisted' }
+const decisionColors: Record<string, { bg: string; color: string }> = {
+  accepted:   { bg: '#E1F5EE', color: '#085041' },
+  rejected:   { bg: '#FCEBEB', color: '#791F1F' },
+  waitlisted: { bg: '#FAEEDA', color: '#854F0B' },
+}
+
 function shortenLabel(label: string) {
   // Only shorten labels that have standard parenthetical options (Yes/No/etc)
   // Don't shorten "Other" free-text answers
@@ -76,6 +83,7 @@ const email = decodeURIComponent(emailParam)
   // the canonical email so they land on the right profile.
   const [canonicalEmail, setCanonicalEmail] = useState(email)
   const [aliasEmails, setAliasEmails] = useState<string[]>([])
+  const [collegeOutcomes, setCollegeOutcomes] = useState<{ id: string; school_name: string; decision: 'accepted' | 'rejected' | 'waitlisted'; submitted_at: string }[]>([])
   useEffect(() => {
     loadData()
   }, [])
@@ -107,6 +115,7 @@ const email = decodeURIComponent(emailParam)
     setMentorId(data.mentorId)
     setCanonicalEmail(data.canonicalEmail ?? email)
     setAliasEmails(data.aliasEmails ?? [])
+    setCollegeOutcomes(data.collegeOutcomes ?? [])
     setLoading(false)
   }
 
@@ -371,6 +380,29 @@ const email = decodeURIComponent(emailParam)
               {showAllEssays ? 'Show less' : `Show all ${allEssays.length} essays`}
             </button>
           )}
+        </div>
+      )}
+
+      {collegeOutcomes.length > 0 && (
+        <div style={{
+          background: '#ffffff',
+          border: '0.5px solid #e8e6de',
+          borderRadius: 12,
+          padding: '1.25rem',
+          marginBottom: 16,
+        }}>
+          <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 12px' }}>College admissions decisions</h2>
+          {collegeOutcomes.map(o => (
+            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '0.5px solid #e8e6de' }}>
+              <p style={{ fontSize: 14, margin: 0 }}>{o.school_name}</p>
+              <span style={{
+                fontSize: 11, fontWeight: 500, padding: '2px 10px', borderRadius: 20,
+                background: decisionColors[o.decision]?.bg ?? '#F1EFE8', color: decisionColors[o.decision]?.color ?? '#5F5E5A',
+              }}>
+                {decisionLabels[o.decision] ?? o.decision}
+              </span>
+            </div>
+          ))}
         </div>
       )}
 
