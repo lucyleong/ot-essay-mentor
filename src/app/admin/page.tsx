@@ -2400,6 +2400,23 @@ const exportHeaders = await getAuthHeader()
                                   </span>
                                 ))}
                               </div>
+                              {(() => {
+                                // School is free text, so this only catches casing/spacing
+                                // differences ("Harvard" vs "harvard") — not spelled-out
+                                // variants like "Harvard University" vs "Harvard".
+                                const repeated = (fallSurveyResults.schoolCounts ?? []).filter(([, count]: [string, number]) => count > 1)
+                                return repeated.length > 0 && (
+                                  <div style={{ marginBottom: 14, fontSize: 13 }}>
+                                    <span style={{ color: '#888780', marginRight: 8 }}>Mentioned more than once:</span>
+                                    {repeated.map(([school, count]: [string, number]) => (
+                                      <span key={school} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, marginRight: 14 }}>
+                                        <span style={{ fontWeight: 500 }}>{school}</span>
+                                        <span style={{ color: '#888780' }}>({count})</span>
+                                      </span>
+                                    ))}
+                                  </div>
+                                )
+                              })()}
                               {outcomes.map((o: any) => (
                                 <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem', marginBottom: 8 }}>
                                   <div>

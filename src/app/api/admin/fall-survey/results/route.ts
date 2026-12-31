@@ -52,11 +52,29 @@ export async function GET(request: NextRequest) {
     schoolName: o.school_name,
     decision: o.decision,
     submittedAt: o.submitted_at,
-  }))
+  })).sort((a, b) => (a.studentName ?? a.studentEmail).localeCompare(b.studentName ?? b.studentEmail))
 
   const decisionCountMap = new Map<string, number>()
   for (const o of collegeOutcomes) decisionCountMap.set(o.decision, (decisionCountMap.get(o.decision) ?? 0) + 1)
   const decisionCounts = Array.from(decisionCountMap.entries())
+
+  // school_name is free text, so the same school can show up with different
+  // casing/spacing ("Harvard" vs "harvard"). Group on a normalized key for
+  // counting, but display whichever exact spelling was most common in that
+  // group — never rewrite what a student actually typed in the list above.
+  const normalizeSchool = (s: string) => s.trim().toLowerCase().replace(/\s+/g, ' ')
+  const schoolGroups = new Map<string, Map<string, number>>() // normalized -> (original -> count)
+  for (const o of collegeOutcomes) {
+    const key = normalizeSchool(o.schoolName)
+    const variants = schoolGroups.get(key) ?? new Map<string, number>()
+    variants.set(o.schoolName, (variants.get(o.schoolName) ?? 0) + 1)
+    schoolGroups.set(key, variants)
+  }
+  const schoolCounts = Array.from(schoolGroups.values()).map(variants => {
+    const total = Array.from(variants.values()).reduce((a, b) => a + b, 0)
+    const label = Array.from(variants.entries()).sort((a, b) => b[1] - a[1])[0][0]
+    return [label, total] as [string, number]
+  }).sort((a, b) => b[1] - a[1])
 
   // Sort by whatever timestamp column the table actually has, newest first —
   // don't assume the exact column name since this table was hand-created.
@@ -102,5 +120,6 @@ export async function GET(request: NextRequest) {
     responses: sortedResponses,
     collegeOutcomes,
     decisionCounts,
+    schoolCounts,
   })
 }
