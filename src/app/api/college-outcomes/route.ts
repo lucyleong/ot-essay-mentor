@@ -34,17 +34,28 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing email, school name, or decision' }, { status: 400 })
   }
 
-  if (!['accepted', 'rejected', 'waitlisted'].includes(decision)) {
+  if (!['accepted', 'rejected', 'waitlisted', 'enrolled'].includes(decision)) {
     return NextResponse.json({ error: 'Invalid decision' }, { status: 400 })
   }
 
-  const { error } = await supabase
+  // A student can hear back more than once for the same school (e.g.
+  // waitlisted, then later accepted off the waitlist) — treat a resubmit
+  // for a school they've already logged as a correction, not a new entry.
+  const { data: existing } = await supabase
     .from('college_outcomes')
-    .insert({
-      student_email: email,
-      school_name:   schoolName,
-      decision,
-    })
+    .select('id')
+    .eq('student_email', email)
+    .ilike('school_name', schoolName)
+    .maybeSingle()
+
+  const { error } = existing
+    ? await supabase
+        .from('college_outcomes')
+        .update({ decision, submitted_at: new Date().toISOString() })
+        .eq('id', existing.id)
+    : await supabase
+        .from('college_outcomes')
+        .insert({ student_email: email, school_name: schoolName, decision })
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 

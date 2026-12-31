@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation'
 type Outcome = {
   id: string
   school_name: string
-  decision: 'accepted' | 'rejected' | 'waitlisted'
+  decision: 'accepted' | 'rejected' | 'waitlisted' | 'enrolled'
   submitted_at: string
 }
 
@@ -13,12 +13,14 @@ const decisionLabels: Record<Outcome['decision'], string> = {
   accepted: 'Accepted',
   rejected: 'Rejected',
   waitlisted: 'Waitlisted',
+  enrolled: 'Enrolled',
 }
 
 const decisionColors: Record<Outcome['decision'], { bg: string; color: string }> = {
   accepted:   { bg: '#E1F5EE', color: '#085041' },
   rejected:   { bg: '#FCEBEB', color: '#791F1F' },
   waitlisted: { bg: '#FAEEDA', color: '#854F0B' },
+  enrolled:   { bg: '#582C83', color: '#ffffff' },
 }
 
 function PageHeader() {
@@ -129,7 +131,7 @@ function CollegeOutcomesForm() {
 
         <p style={{ fontSize: 12, fontWeight: 500, color: '#5F5E5A', margin: '0 0 8px' }}>Decision</p>
         <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
-          {(['accepted', 'rejected', 'waitlisted'] as const).map(opt => (
+          {(['accepted', 'rejected', 'waitlisted', 'enrolled'] as const).map(opt => (
             <button key={opt} onClick={() => setDecision(opt)} style={{
               flex: 1, padding: '10px 0', borderRadius: 8, fontSize: 13,
               fontWeight: decision === opt ? 600 : 400,
