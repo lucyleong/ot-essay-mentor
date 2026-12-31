@@ -142,9 +142,15 @@ export async function POST(request: NextRequest) {
     for (const m of bookingMembers) {
       if (!email.endsWith('@gmail.com') && m.email.endsWith('@gmail.com')) email = m.email
     }
-    const name    = bookingMembers[0].name
-    const phone   = bookingMembers.find(m => m.phone)?.phone ?? null
-    const canText = bookingMembers.some(m => m.canText)
+    const name = bookingMembers[0].name
+
+    // If any of this person's bookings actually consented to texts, text the
+    // phone number from THAT booking specifically — not just whichever phone
+    // happens to come first, which could be a different, non-consenting
+    // number (e.g. a typo on an earlier booking).
+    const consentingMember = bookingMembers.find(m => m.canText)
+    const phone   = consentingMember?.phone ?? bookingMembers.find(m => m.phone)?.phone ?? null
+    const canText = !!consentingMember
 
     recipients.push({ email, name, phone, channel: canText ? 'sms' : 'email' })
   }
