@@ -84,11 +84,21 @@ export async function POST(request: NextRequest) {
 
   if (existing) return NextResponse.json({ ok: true }) // Already submitted, silently succeed
 
+  // The frontend never collects a name from the student directly — look it
+  // up from their most recent booking instead of leaving it null.
+  const { data: recentBooking } = await supabase
+    .from('student_bookings')
+    .select('student_name')
+    .eq('student_email', email)
+    .order('booked_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
   const { error } = await supabase
     .from('fall_survey_responses')
     .insert({
       student_email:          email,
-      student_name:           body.studentName ?? null,
+      student_name:           recentBooking?.student_name ?? null,
       mentor_names:           body.mentorNames ?? [],
       only_mentor_helped:     body.onlyMentorHelped ?? null,
       rating_ease:            body.ratings?.ease ?? null,
