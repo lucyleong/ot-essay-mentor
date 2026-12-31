@@ -29,6 +29,20 @@ const ratingQuestions: { key: keyof Ratings; text: string }[] = [
   { key: 'recommend',    text: 'I would recommend this service to a Tech Junior.' },
 ]
 
+function PageHeader() {
+  return (
+    <div style={{ background: '#582C83', marginBottom: 32 }}>
+      <div style={{ maxWidth: 560, margin: '0 auto', padding: '20px 1rem', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <img src="/bulldog.png" alt="Oakland Tech Bulldog" style={{ width: 50, height: 50, objectFit: 'contain', flexShrink: 0 }} />
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ color: '#EEEDFE', fontSize: 11, fontWeight: 500, letterSpacing: '.06em', textTransform: 'uppercase', margin: '0 0 2px' }}>Oakland Tech</p>
+          <h1 style={{ color: '#ffffff', fontSize: 18, fontWeight: 500, margin: 0, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>College Essay Mentor Program</h1>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function RatingRow({ text, value, onChange }: { text: string; value: number | null; onChange: (v: number) => void }) {
   return (
     <div style={{ marginBottom: 16 }}>
@@ -128,42 +142,57 @@ function FallSurveyForm() {
 
   if (!email) {
     return (
-      <main style={{ maxWidth: 500, margin: '0 auto', padding: '3rem 1rem', textAlign: 'center' }}>
-        <p style={{ color: '#888780' }}>This link is missing some information. Please use the link from the text message we sent you.</p>
+      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
+        <PageHeader />
+        <div style={{ maxWidth: 500, margin: '0 auto', padding: '1rem 1rem 3rem', textAlign: 'center' }}>
+          <p style={{ color: '#888780' }}>This link is missing some information. Please use the link from the text message we sent you.</p>
+        </div>
       </main>
     )
   }
 
-  if (loading) return <p style={{ padding: '2rem', color: '#888780' }}>Loading...</p>
+  if (loading) {
+    return (
+      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
+        <PageHeader />
+        <p style={{ textAlign: 'center', color: '#888780' }}>Loading...</p>
+      </main>
+    )
+  }
 
   if (submitted) {
     return (
-      <main style={{ maxWidth: 500, margin: '0 auto', padding: '3rem 1rem', textAlign: 'center' }}>
-        <div style={{ background: '#E1F5EE', border: '0.5px solid #5DCAA5', borderRadius: 12, padding: '2rem' }}>
-          <p style={{ fontSize: 20, fontWeight: 500, color: '#085041', margin: '0 0 8px' }}>
-            Thanks for telling us about your experience!
-          </p>
-          <p style={{ fontSize: 14, color: '#0F6E56', margin: '0 0 16px' }}>
-            We would love to hear how your college applications worked out! Please use this link to tell us
-            which schools you've heard from and whether you were accepted, rejected or wait listed. We're rooting for you!
-          </p>
-          <a
-            href={`/college-outcomes?email=${encodeURIComponent(email)}`}
-            style={{
-              display: 'inline-block', fontSize: 14, fontWeight: 500,
-              background: '#582C83', color: '#ffffff', textDecoration: 'none',
-              padding: '10px 20px', borderRadius: 8,
-            }}
-          >
-            Tell us how it went →
-          </a>
+      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
+        <PageHeader />
+        <div style={{ maxWidth: 500, margin: '0 auto', padding: '1rem 1rem 3rem', textAlign: 'center' }}>
+          <div style={{ background: '#E1F5EE', border: '0.5px solid #5DCAA5', borderRadius: 12, padding: '2rem' }}>
+            <p style={{ fontSize: 20, fontWeight: 500, color: '#085041', margin: '0 0 8px' }}>
+              Thanks for telling us about your experience!
+            </p>
+            <p style={{ fontSize: 14, color: '#0F6E56', margin: '0 0 16px' }}>
+              We would love to hear how your college applications worked out! Please use this link to tell us
+              which schools you've heard from and whether you were accepted, rejected or wait listed. We're rooting for you!
+            </p>
+            <a
+              href={`/college-outcomes?email=${encodeURIComponent(email)}`}
+              style={{
+                display: 'inline-block', fontSize: 14, fontWeight: 500,
+                background: '#582C83', color: '#ffffff', textDecoration: 'none',
+                padding: '10px 20px', borderRadius: 8,
+              }}
+            >
+              Tell us how it went →
+            </a>
+          </div>
         </div>
       </main>
     )
   }
 
   return (
-    <main style={{ maxWidth: 500, margin: '0 auto', padding: '2rem 1rem' }}>
+    <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
+      <PageHeader />
+      <div style={{ maxWidth: 500, margin: '0 auto', padding: '0 1rem 2rem' }}>
       <h1 style={{ fontSize: 20, fontWeight: 500, margin: '0 0 4px' }}>
         Oakland Tech College Essay Mentors: Fall 2026 Survey
       </h1>
@@ -283,6 +312,7 @@ function FallSurveyForm() {
       >
         {submitting ? 'Submitting...' : 'Submit feedback'}
       </button>
+      </div>
     </main>
   )
 }
