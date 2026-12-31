@@ -325,6 +325,7 @@ export async function GET(request: NextRequest) {
       .select(`
         student_email,
         meeting_type,
+        booked_at,
         appointment_slots ( start_time ),
         survey_responses ( additional_answers )
       `)
@@ -346,8 +347,18 @@ export async function GET(request: NextRequest) {
     )
   ).length
 
+  // Scoped to the current term (Aug 20 onward) rather than all-time, so this
+  // tracks the same window the fall survey send uses. In-person walk-ins
+  // often have no appointment_slots row (slot_id is null until a mentor is
+  // assigned), so fall back to booked_at — the actual walk-in date — rather
+  // than excluding them outright.
+  const termStart = '2026-08-20T00:00:00-07:00'
   const uniqueStudentsHelped = new Set(
     (helpedData ?? [])
+      .filter((b: any) => {
+        const effectiveDate = b.appointment_slots?.start_time ?? b.booked_at
+        return effectiveDate >= termStart
+      })
       .filter((b: any) => categorizeBooking({
         cancelled_at: null,
         meeting_type: b.meeting_type,
