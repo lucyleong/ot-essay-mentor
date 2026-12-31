@@ -37,8 +37,10 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}))
   const preview   = body.preview === true
-  const startDate = body.startDate ? `${body.startDate}T00:00:00-07:00` : '2026-09-01T00:00:00-07:00'
-  const endDate   = body.endDate   ? `${body.endDate}T23:59:59-08:00`   : '2026-12-19T23:59:59-08:00'
+  const startDate = body.startDate ? `${body.startDate}T00:00:00-07:00` : '2026-08-20T00:00:00-07:00'
+  // Default end is "now", not a fixed date — the program is still running,
+  // so each run should cover everything completed up to whenever it's run.
+  const endDate   = body.endDate   ? `${body.endDate}T23:59:59-08:00`   : new Date().toISOString()
 
   const { data: bookings, error } = await supabase
     .from('student_bookings')
