@@ -157,9 +157,12 @@ function FallSurveyForm() {
           <p style={{ fontSize: 20, fontWeight: 500, color: '#085041', margin: '0 0 8px' }}>
             Thanks for telling us about your experience!
           </p>
-          <p style={{ fontSize: 14, color: '#0F6E56', margin: '0 0 16px' }}>
+          <p style={{ fontSize: 14, color: '#0F6E56', margin: '0 0 12px' }}>
             We would love to hear how your college applications worked out! Please use this link to tell us
-            which schools you've heard from and whether you were accepted, rejected or wait listed. We're rooting for you!
+            which schools you've heard from and whether you were accepted, rejected or wait listed.
+          </p>
+          <p style={{ fontSize: 14, fontWeight: 500, color: '#0F6E56', margin: '0 0 16px' }}>
+            We're rooting for you!
           </p>
           <a
             href={`/college-outcomes?email=${encodeURIComponent(email)}`}
