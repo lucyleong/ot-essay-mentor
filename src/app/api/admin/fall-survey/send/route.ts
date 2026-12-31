@@ -50,24 +50,22 @@ export async function POST(request: NextRequest) {
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-  // Identify by phone when we have one (the same student can have multiple
-  // bookings under different emails — e.g. a personal Gmail on one, a
-  // school @ousd.org address on another — and phone is the one thing
-  // that's actually consistent per person); fall back to email for anyone
-  // with no phone on file at all.
+  // Two records are the same person if they share an email (always — one
+  // email is one account) OR if they share a phone number AND a name (the
+  // same person can show up with a different email, e.g. a school @ousd.org
+  // address on one booking and a personal Gmail on another; phone number
+  // alone is NOT enough — that would risk merging siblings who share a
+  // family phone, so a phone match also requires the name to match).
+  // Grouping by a single lookup key misses the case where the SAME email
+  // has two different phone numbers on file (typo, a later booking with a
+  // different number, etc.) — so this does a proper union-find over every
+  // booking plus every past invite, merging on either signal transitively.
   const normalizePhone = (p: string | null) => (p ?? '').replace(/\D/g, '')
-  const identityKey = (email: string, phone: string | null) => {
-    const normalized = normalizePhone(phone)
-    return normalized || email
-  }
+  const normalizeName  = (n: string) => n.trim().toLowerCase().replace(/\s+/g, ' ')
 
   const { data: alreadyInvited } = await supabase
     .from('fall_survey_invites')
-    .select('student_email, student_phone')
-
-  const invitedKeys = new Set(
-    (alreadyInvited ?? []).map(r => identityKey(r.student_email, r.student_phone))
-  )
+    .select('student_email, student_name, student_phone')
 
   const inRange = (b: any) => {
     const slot = Array.isArray(b.appointment_slots) ? b.appointment_slots[0] : b.appointment_slots
@@ -75,41 +73,81 @@ export async function POST(request: NextRequest) {
     return !!start && start >= startDate && start <= endDate
   }
 
-  type Group = { email: string; name: string; phone: string | null; canText: boolean }
-  const byIdentity = new Map<string, Group>()
+  type Node = { email: string; name: string; phone: string | null; canText: boolean; isPastInvite: boolean }
+  const nodes: Node[] = []
 
   for (const b of bookings ?? []) {
     if (!inRange(b)) continue
     const email = b.student_email?.trim().toLowerCase()
     if (!email) continue
-    const phone = b.student_phone || null
-    const key = identityKey(email, phone)
-    if (invitedKeys.has(key)) continue
-
-    const canText = !!phone && b.sms_consent === true
-    const existing = byIdentity.get(key)
-
-    if (!existing) {
-      byIdentity.set(key, { email, name: b.student_name, phone, canText })
-    } else {
-      // Prefer a Gmail address for the link, and treat consent as true if
-      // ANY of this person's bookings consented
-      const preferThisEmail = !existing.email.endsWith('@gmail.com') && email.endsWith('@gmail.com')
-      byIdentity.set(key, {
-        email: preferThisEmail ? email : existing.email,
-        name:  existing.name,
-        phone: existing.phone ?? phone,
-        canText: existing.canText || canText,
-      })
-    }
+    nodes.push({
+      email,
+      name:    b.student_name ?? '',
+      phone:   b.student_phone || null,
+      canText: !!b.student_phone && b.sms_consent === true,
+      isPastInvite: false,
+    })
+  }
+  for (const inv of alreadyInvited ?? []) {
+    const email = inv.student_email?.trim().toLowerCase()
+    if (!email) continue
+    nodes.push({ email, name: inv.student_name ?? '', phone: inv.student_phone || null, canText: false, isPastInvite: true })
   }
 
-  const recipients: Recipient[] = Array.from(byIdentity.values()).map(g => ({
-    email: g.email,
-    name: g.name,
-    phone: g.phone,
-    channel: g.canText ? 'sms' : 'email',
-  }))
+  const parent = nodes.map((_, i) => i)
+  const find = (i: number): number => {
+    while (parent[i] !== i) { parent[i] = parent[parent[i]]; i = parent[i] }
+    return i
+  }
+  const union = (i: number, j: number) => {
+    const ri = find(i), rj = find(j)
+    if (ri !== rj) parent[ri] = rj
+  }
+
+  const byEmail = new Map<string, number[]>()
+  const byPhoneName = new Map<string, number[]>()
+  nodes.forEach((n, i) => {
+    const emailList = byEmail.get(n.email) ?? []
+    emailList.push(i)
+    byEmail.set(n.email, emailList)
+
+    const normPhone = normalizePhone(n.phone)
+    if (normPhone) {
+      const key = `${normPhone}|${normalizeName(n.name)}`
+      const list = byPhoneName.get(key) ?? []
+      list.push(i)
+      byPhoneName.set(key, list)
+    }
+  })
+  for (const list of byEmail.values())     for (let k = 1; k < list.length; k++) union(list[0], list[k])
+  for (const list of byPhoneName.values()) for (let k = 1; k < list.length; k++) union(list[0], list[k])
+
+  const components = new Map<number, number[]>()
+  nodes.forEach((_, i) => {
+    const root = find(i)
+    const list = components.get(root) ?? []
+    list.push(i)
+    components.set(root, list)
+  })
+
+  const recipients: Recipient[] = []
+  for (const idxs of components.values()) {
+    const members = idxs.map(i => nodes[i])
+    if (members.some(m => m.isPastInvite)) continue // already contacted
+
+    const bookingMembers = members.filter(m => !m.isPastInvite)
+    if (bookingMembers.length === 0) continue
+
+    let email = bookingMembers[0].email
+    for (const m of bookingMembers) {
+      if (!email.endsWith('@gmail.com') && m.email.endsWith('@gmail.com')) email = m.email
+    }
+    const name    = bookingMembers[0].name
+    const phone   = bookingMembers.find(m => m.phone)?.phone ?? null
+    const canText = bookingMembers.some(m => m.canText)
+
+    recipients.push({ email, name, phone, channel: canText ? 'sms' : 'email' })
+  }
 
   if (preview) {
     const bySms = recipients.filter(r => r.channel === 'sms').length
