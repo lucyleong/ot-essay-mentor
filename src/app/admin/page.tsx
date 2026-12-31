@@ -185,6 +185,7 @@ const [sessionEnded,      setSessionEnded]      = useState(false)
 const [showAllComments, setShowAllComments] = useState(false)
 const [cancellingId, setCancellingId] = useState<string | null>(null)
 const [restoringId, setRestoringId] = useState<string | null>(null)
+const [expandedActionsId, setExpandedActionsId] = useState<string | null>(null)
 const [availableSlots, setAvailableSlots] = useState<any[]>([])
 const [mentorFilter, setMentorFilter] = useState<string>('all')
 const [transferringId, setTransferringId] = useState<string | null>(null)
@@ -1364,6 +1365,16 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                               Connection issue
                             </span>
                           )}
+                          <button
+                            onClick={() => setExpandedActionsId(expandedActionsId === booking.id ? null : booking.id)}
+                            style={{
+                              fontSize: 11, padding: '2px 8px', borderRadius: 20, lineHeight: 1.4,
+                              background: expandedActionsId === booking.id ? '#EEEDFE' : '#ffffff',
+                              color: '#582C83', borderColor: '#C9C5F7', flexShrink: 0,
+                            }}
+                          >
+                            Actions {expandedActionsId === booking.id ? '▴' : '▾'}
+                          </button>
                         </div>
                       </div>
                      {booking.cancelled_at && (
@@ -1371,6 +1382,8 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                           Canceled {formatDateTimePST(booking.cancelled_at)}
                         </p>
                       )}
+                     {expandedActionsId === booking.id && (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', background: '#F7F6F2', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
 
                       {/* Restore button — in-person only, undoes a cancellation
                           (e.g. correcting a walk-in accidentally marked walked
@@ -1725,6 +1738,8 @@ headers: { 'Content-Type': 'application/json', ...await getAuthHeader() },
                           </button>
                         )
                       )}
+                      </div>
+                     )}
                    </div>
                     )
                     return acc
