@@ -368,11 +368,10 @@ const [savingResources, setSavingResources] = useState(false)
         }
       }
       renderPie('pie-lgbtq', reports.demographics.lgbtq, false)
-      // Mentor/teacher lists can grow long, so their legend is a custom HTML
+      // Teacher/mentor lists can grow long, so their legend is a custom HTML
       // list below the chart instead (see PieLegend) — keeps the pie itself
       // a fixed, consistent size instead of chart.js stretching or shrinking
       // it to make room for an unpredictable number of legend rows.
-      renderPie('pie-mentor-activity', reports.mentorActivity, false)
       renderPie('pie-teachers', reports.demographics.teachers, false)
       renderPie('pie-first-gen', reports.demographics.firstGen, false)
       renderPie('pie-private-counselor', reports.demographics.privateCounselor, false)
@@ -422,6 +421,7 @@ const [savingResources, setSavingResources] = useState(false)
         })
       }
 
+      renderHorizontalBar('bar-mentor-activity', reports.mentorActivity ?? [])
       renderHorizontalBar('bar-ethnicity', reports.demographics.ethnicity)
       renderHorizontalBar('bar-help-with', reports.demographics.helpWith)
     }
@@ -2209,13 +2209,10 @@ const exportHeaders = await getAuthHeader()
                     <div className="demographics-pie-grid" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
 
                  {/* Mentor activity */}
-                      <div>
+                      <div style={{ gridColumn: '1 / -1' }}>
                         <p style={{ fontSize: 14, fontWeight: 500, margin: '0 0 10px' }}>Mentor appointments</p>
-                        <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem' }}>
-                          <div style={{ position: 'relative', height: 200 }}>
-                            <canvas id="pie-mentor-activity" role="img" aria-label="Pie chart of appointments per mentor"></canvas>
-                          </div>
-                          <PieLegend entries={reports.mentorActivity ?? []} />
+                        <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1rem', position: 'relative', height: Math.max((reports.mentorActivity ?? []).length * 32 + 40, 160) }}>
+                          <canvas id="bar-mentor-activity" role="img" aria-label="Horizontal bar chart of appointments per mentor"></canvas>
                         </div>
                       </div>
 
