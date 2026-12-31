@@ -429,33 +429,41 @@ const [savingResources, setSavingResources] = useState(false)
 
   useEffect(() => {
     if (activePanel === 'fallsurvey' && fallSurveyResults && chartsReady) {
-      function renderPieChart(canvasId: string, entries: [string, number][], attemptsLeft = 40) {
+      function renderMentorsBar(canvasId: string, entries: [string, number][], attemptsLeft = 40) {
         const canvas = document.getElementById(canvasId) as HTMLCanvasElement
         if (!canvas) {
-          if (attemptsLeft > 0) setTimeout(() => renderPieChart(canvasId, entries, attemptsLeft - 1), 150)
+          if (attemptsLeft > 0) setTimeout(() => renderMentorsBar(canvasId, entries, attemptsLeft - 1), 150)
           return
         }
         const existing = (window as any).Chart.getChart(canvas)
         if (existing) existing.destroy()
 
+        const sorted = [...entries].sort((a, b) => b[1] - a[1])
+
         new (window as any).Chart(canvas, {
-          type: 'pie',
+          type: 'bar',
           data: {
-            labels: entries.map(([label, count]) => `${label} (${count})`),
+            labels: sorted.map(([label]) => label),
             datasets: [{
-              data: entries.map(([, count]) => count),
-              backgroundColor: entries.map((_, i) => pieColors[i % pieColors.length]),
+              data: sorted.map(([, count]) => count),
+              backgroundColor: sorted.map((_, i) => pieColors[i % pieColors.length]),
             }],
           },
           options: {
+            indexAxis: 'y',
             responsive: true,
             maintainAspectRatio: false,
+            scales: {
+              x: { beginAtZero: true, ticks: { stepSize: 1 } },
+            },
             plugins: {
               legend: { display: false },
               datalabels: {
                 color: '#ffffff',
                 font: { weight: 500, size: 12 },
                 formatter: (value: number) => value > 0 ? value : '',
+                anchor: 'end',
+                align: 'start',
               },
             },
           },
@@ -505,7 +513,7 @@ const [savingResources, setSavingResources] = useState(false)
         })
       }
 
-      if (fallSurveyResults.mentorCounts?.length > 0) renderPieChart('pie-fallsurvey-mentors', fallSurveyResults.mentorCounts)
+      if (fallSurveyResults.mentorCounts?.length > 0) renderMentorsBar('bar-fallsurvey-mentors', fallSurveyResults.mentorCounts)
       if (fallSurveyResults.ratingAverages?.length > 0) renderRatingsBar('bar-fallsurvey-ratings', fallSurveyResults.ratingAverages)
     }
   }, [activePanel, fallSurveyResults, chartsReady])
@@ -2333,10 +2341,9 @@ const exportHeaders = await getAuthHeader()
                     {fallSurveyResults.mentorCounts.length > 0 && (
                       <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem', marginBottom: 20 }}>
                         <p style={{ fontSize: 14, fontWeight: 500, margin: '0 0 10px' }}>Mentors seen (by response)</p>
-                        <div style={{ position: 'relative', height: 220 }}>
-                          <canvas id="pie-fallsurvey-mentors" role="img" aria-label="Pie chart of how many fall survey responses mention each mentor"></canvas>
+                        <div style={{ position: 'relative', height: Math.max(fallSurveyResults.mentorCounts.length * 32 + 20, 160) }}>
+                          <canvas id="bar-fallsurvey-mentors" role="img" aria-label="Horizontal bar chart of how many fall survey responses mention each mentor"></canvas>
                         </div>
-                        <PieLegend entries={fallSurveyResults.mentorCounts} />
                       </div>
                     )}
 
