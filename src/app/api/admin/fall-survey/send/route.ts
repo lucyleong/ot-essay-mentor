@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import { sendSMS } from '@/lib/sms'
 import { sendEmail } from '@/lib/email'
 import { fallSurveyEmail } from '@/lib/email-templates/fall-survey'
+import { FALL_SURVEY_DEFAULT_START, fallSurveyDefaultEnd } from '@/lib/fall-survey-window'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -37,10 +38,8 @@ export async function POST(request: NextRequest) {
 
   const body = await request.json().catch(() => ({}))
   const preview   = body.preview === true
-  const startDate = body.startDate ? `${body.startDate}T00:00:00-07:00` : '2026-08-20T00:00:00-07:00'
-  // Default end is "now", not a fixed date — the program is still running,
-  // so each run should cover everything completed up to whenever it's run.
-  const endDate   = body.endDate   ? `${body.endDate}T23:59:59-08:00`   : new Date().toISOString()
+  const startDate = body.startDate ? `${body.startDate}T00:00:00-07:00` : FALL_SURVEY_DEFAULT_START
+  const endDate   = body.endDate   ? `${body.endDate}T23:59:59-08:00`   : fallSurveyDefaultEnd()
 
   const { data: bookings, error } = await supabase
     .from('student_bookings')

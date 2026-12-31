@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { FALL_SURVEY_DEFAULT_START, fallSurveyDefaultEnd } from '@/lib/fall-survey-window'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -7,10 +8,11 @@ const supabase = createClient(
 )
 
 // The fall term window used to figure out which mentors a given student
-// actually worked with (for the "I worked with" checklist). Matches the
-// default window in /api/admin/fall-survey/send.
-const FALL_TERM_START = '2026-09-01T00:00:00-07:00'
-const FALL_TERM_END   = '2026-12-19T23:59:59-08:00'
+// actually worked with (for the "I worked with" checklist) — shared with
+// /api/admin/fall-survey/send so a student who gets surveyed always has
+// their real mentor(s) recognized here too.
+const FALL_TERM_START = FALL_SURVEY_DEFAULT_START
+const FALL_TERM_END   = fallSurveyDefaultEnd()
 
 export async function GET(request: NextRequest) {
   const email = request.nextUrl.searchParams.get('email')?.trim().toLowerCase()
