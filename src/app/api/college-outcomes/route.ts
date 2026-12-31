@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Missing email, school name, or decision' }, { status: 400 })
   }
 
-  if (!['accepted', 'rejected', 'waitlisted', 'enrolled'].includes(decision)) {
+  if (!['accepted', 'rejected', 'waitlisted'].includes(decision)) {
     return NextResponse.json({ error: 'Invalid decision' }, { status: 400 })
   }
 
