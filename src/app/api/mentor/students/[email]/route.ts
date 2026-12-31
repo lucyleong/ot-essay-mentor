@@ -13,7 +13,19 @@ export async function GET(
 ) {
   const supabase = await createServerSupabaseClient()
   const { email } = await context.params
-  const studentEmail = decodeURIComponent(email)
+  let studentEmail = decodeURIComponent(email).toLowerCase().trim()
+
+  // If this is a known old/alias email (merged into a canonical one, e.g.
+  // a school @ousd.org address consolidated onto a personal Gmail), look
+  // up the canonical one transparently so an old link or search still
+  // lands on the right profile.
+  const { data: aliasMatch } = await serviceSupabase
+    .from('student_email_aliases')
+    .select('student_email')
+    .eq('alias_email', studentEmail)
+    .maybeSingle()
+
+  if (aliasMatch) studentEmail = aliasMatch.student_email
 
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -69,6 +81,12 @@ export async function GET(
 
   const { data: notes } = await notesQuery
 
+  // Other emails this same student has used in the past, if any were
+  // merged onto this one (see student_email_aliases)
+  const { data: aliases } = await serviceSupabase
+    .from('student_email_aliases')
+    .select('alias_email')
+    .eq('student_email', studentEmail)
 
   // Generate signed URLs for file uploads
   const bookingsWithUrls = await Promise.all((bookings ?? []).map(async (booking: any) => {
@@ -89,5 +107,7 @@ export async function GET(
     bookings: bookingsWithUrls,
     notes:    notes ?? [],
     mentorId: mentor?.id ?? null,
+    canonicalEmail: studentEmail,
+    aliasEmails: (aliases ?? []).map(a => a.alias_email),
   })
 }

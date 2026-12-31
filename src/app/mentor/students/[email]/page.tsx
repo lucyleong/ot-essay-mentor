@@ -71,6 +71,11 @@ const [showAllEssays, setShowAllEssays] = useState(false)
   const [copied, setCopied] = useState(false)
   const [isAdmin, setIsAdmin] = useState(false)
 const email = decodeURIComponent(emailParam)
+  // The URL may be an old/alias email that's since been merged onto a
+  // canonical one (see student_email_aliases) — writes should always use
+  // the canonical email so they land on the right profile.
+  const [canonicalEmail, setCanonicalEmail] = useState(email)
+  const [aliasEmails, setAliasEmails] = useState<string[]>([])
   useEffect(() => {
     loadData()
   }, [])
@@ -100,6 +105,8 @@ const email = decodeURIComponent(emailParam)
     setBookings(data.bookings ?? [])
     setNotes(data.notes ?? [])
     setMentorId(data.mentorId)
+    setCanonicalEmail(data.canonicalEmail ?? email)
+    setAliasEmails(data.aliasEmails ?? [])
     setLoading(false)
   }
 
@@ -111,7 +118,7 @@ const email = decodeURIComponent(emailParam)
       .from('mentor_student_notes')
       .insert({
         mentor_id:     mentorId,
-        student_email: email,
+        student_email: canonicalEmail,
         body:          newNote.trim(),
         is_private:    isPrivate,
       })
@@ -254,6 +261,11 @@ const email = decodeURIComponent(emailParam)
               {student.student_email}
               {student.student_phone ? ` · ${student.student_phone}` : ''}
             </p>
+            {aliasEmails.length > 0 && (
+              <p style={{ fontSize: 12, color: '#B4B2A9', margin: '2px 0 0' }}>
+                Also used: {aliasEmails.join(', ')}
+              </p>
+            )}
           </div>
         </div>
       )}
