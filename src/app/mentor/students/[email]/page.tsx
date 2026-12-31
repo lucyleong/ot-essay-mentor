@@ -164,6 +164,13 @@ const email = decodeURIComponent(emailParam)
   const now = new Date()
   const upcomingBookings = bookings.filter(b => !b.cancelled_at && b.appointment_slots?.start_time && new Date(b.appointment_slots.start_time) >= now)
   const pastBookings     = bookings.filter(b => b.cancelled_at || !b.appointment_slots?.start_time || new Date(b.appointment_slots.start_time) < now)
+  // "Went on" = actually happened: not cancelled/walked out, and not a
+  // no-show or connection issue where they never actually met.
+  const attendedCount = pastBookings.filter(b =>
+    !b.cancelled_at &&
+    !b.survey_responses?.some((s: any) => s.additional_answers?.no_show === 'Yes') &&
+    !b.survey_responses?.some((s: any) => s.additional_answers?.meet_issue === 'Yes - did not meet')
+  ).length
 
   function renderBookingRow(booking: any, showConfirmation = false) {
     const helpWith = booking.booking_question_answers?.find((a: any) => a.intake_questions.question_text === 'I Want Help With')?.answer_text
@@ -279,6 +286,29 @@ const email = decodeURIComponent(emailParam)
         </div>
       )}
 
+      {collegeOutcomes.length > 0 && (
+        <div style={{
+          background: '#ffffff',
+          border: '0.5px solid #e8e6de',
+          borderRadius: 12,
+          padding: '1.25rem',
+          marginBottom: 16,
+        }}>
+          <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 12px' }}>College admissions decisions</h2>
+          {collegeOutcomes.map(o => (
+            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '0.5px solid #e8e6de' }}>
+              <p style={{ fontSize: 14, margin: 0 }}>{o.school_name}</p>
+              <span style={{
+                fontSize: 11, fontWeight: 500, padding: '2px 10px', borderRadius: 20,
+                background: decisionColors[o.decision]?.bg ?? '#F1EFE8', color: decisionColors[o.decision]?.color ?? '#5F5E5A',
+              }}>
+                {decisionLabels[o.decision] ?? o.decision}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+
       {upcomingBookings.length > 0 && (
         <div style={{
           background: '#ffffff',
@@ -383,29 +413,6 @@ const email = decodeURIComponent(emailParam)
         </div>
       )}
 
-      {collegeOutcomes.length > 0 && (
-        <div style={{
-          background: '#ffffff',
-          border: '0.5px solid #e8e6de',
-          borderRadius: 12,
-          padding: '1.25rem',
-          marginBottom: 16,
-        }}>
-          <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 12px' }}>College admissions decisions</h2>
-          {collegeOutcomes.map(o => (
-            <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '0.5px solid #e8e6de' }}>
-              <p style={{ fontSize: 14, margin: 0 }}>{o.school_name}</p>
-              <span style={{
-                fontSize: 11, fontWeight: 500, padding: '2px 10px', borderRadius: 20,
-                background: decisionColors[o.decision]?.bg ?? '#F1EFE8', color: decisionColors[o.decision]?.color ?? '#5F5E5A',
-              }}>
-                {decisionLabels[o.decision] ?? o.decision}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
-
     <div style={{
         background: '#ffffff',
         border: '0.5px solid #e8e6de',
@@ -413,7 +420,7 @@ const email = decodeURIComponent(emailParam)
         padding: '1.25rem',
         marginBottom: 16,
       }}>
-        <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 4px' }}>Appointment history</h2>
+        <h2 style={{ fontSize: 15, fontWeight: 500, margin: '0 0 4px' }}>Appointment history ({attendedCount})</h2>
         {pastBookings.length > 0 ? (
           pastBookings.map(b => renderBookingRow(b))
         ) : (
