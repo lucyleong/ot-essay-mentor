@@ -1333,6 +1333,11 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                               </span>
                             </>
                           )}
+                          {booking.cancelled_at && (
+                            <span style={{ color: '#E24B4A', fontWeight: 500 }}>
+                              {' · Canceled '}{formatDateTimePST(booking.cancelled_at)}
+                            </span>
+                          )}
                         </p>
                         <div style={{ display: 'flex', gap: 4, alignItems: 'center', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
 <span style={{ fontSize: 11, padding: '1px 6px', borderRadius: 20, lineHeight: 1, background: booking.meeting_type === 'in_person' ? '#FEF3E8' : '#E8F1FD', color: booking.meeting_type === 'in_person' ? '#9A4E00' : '#1A5EA8' }}>                            {booking.meeting_type === 'in_person' ? 'In Person' : 'Virtual'}
@@ -1380,11 +1385,6 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                           </button>
                         </div>
                       </div>
-                     {booking.cancelled_at && (
-                        <p style={{ fontSize: 11, color: '#E24B4A', margin: '2px 0 0' }}>
-                          Canceled {formatDateTimePST(booking.cancelled_at)}
-                        </p>
-                      )}
                      {expandedActionsId === booking.id && (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', background: '#F7F6F2', borderRadius: 8, padding: '8px 10px', marginBottom: 6 }}>
 
