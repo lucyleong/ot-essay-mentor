@@ -1315,10 +1315,13 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                       {/* Per-appointment row: SMS status · mentor · date · time + type/status/issue badges */}
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 2 }}>
                         <p style={{ fontSize: 12, color: '#888780', margin: 0 }}>
-                          {(booking.appointment_slots as any)?.mentor_profiles?.full_name?.split(' ')[0]} ·{' '}
-                          {startTime
-                            ? `${new Date(startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' })} · ${new Date(startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' })}`
-                            : 'No slot'}
+                          {startTime ? (
+                            <>
+                              {(booking.appointment_slots as any)?.mentor_profiles?.full_name?.split(' ')[0]} ·{' '}
+                              {new Date(startTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'America/Los_Angeles' })} ·{' '}
+                              {new Date(startTime).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Los_Angeles' })}
+                            </>
+                          ) : 'No mentor assigned'}
                           {!booking.cancelled_at && (
                             <>
                               {' · '}
