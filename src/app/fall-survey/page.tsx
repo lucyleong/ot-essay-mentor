@@ -194,7 +194,7 @@ function FallSurveyForm() {
       <PageHeader />
       <div style={{ maxWidth: 500, margin: '0 auto', padding: '0 1rem 2rem' }}>
       <h1 style={{ fontSize: 20, fontWeight: 500, margin: '0 0 4px' }}>
-        Oakland Tech College Essay Mentors: Fall 2026 Survey
+        Fall 2026 Survey
       </h1>
       <p style={{ fontSize: 14, color: '#5F5E5A', margin: '0 0 24px' }}>
         Thanks for taking a minute to tell us about your experience working with us! We loved working with you!
