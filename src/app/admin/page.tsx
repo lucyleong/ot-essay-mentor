@@ -1293,7 +1293,7 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                              {booking.student_name}
                              {isGroupedByStudent && (
                                <span style={{ color: '#888780', fontWeight: 400 }}>
-                                 {' '}({arr.filter((b: any) => b.student_email === booking.student_email).length})
+                                 {' '}({arr.filter((b: any) => b.student_email === booking.student_email && !b.cancelled_at).length})
                                </span>
                              )}
                            </a>
