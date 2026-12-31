@@ -1288,7 +1288,14 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                                {studentNumber}.
                              </span>
                            )}
-                           <a href={`/mentor/students/${encodeURIComponent((booking as any).student_email)}?from=${activePanel}`} style={{ fontWeight: 500, fontSize: 13, color: '#582C83', textDecoration: 'none' }}>{booking.student_name}</a>
+                           <a href={`/mentor/students/${encodeURIComponent((booking as any).student_email)}?from=${activePanel}`} style={{ fontWeight: 500, fontSize: 13, color: '#582C83', textDecoration: 'none' }}>
+                             {booking.student_name}
+                             {isGroupedByStudent && (
+                               <span style={{ color: '#888780', fontWeight: 400 }}>
+                                 {' '}({arr.filter((b: any) => b.student_email === booking.student_email).length})
+                               </span>
+                             )}
+                           </a>
                            {booking.student_essays?.length > 0 && (
                              <a
                                href={`/mentor/students/${encodeURIComponent((booking as any).student_email)}?from=${activePanel}`}
