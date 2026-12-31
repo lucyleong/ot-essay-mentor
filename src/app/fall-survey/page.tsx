@@ -66,6 +66,8 @@ function FallSurveyForm() {
   const [error, setError] = useState('')
 
   const [selectedMentors, setSelectedMentors] = useState<string[]>([])
+  const [otherChecked, setOtherChecked] = useState(false)
+  const [otherMentorName, setOtherMentorName] = useState('')
   const [onlyMentorHelped, setOnlyMentorHelped] = useState<boolean | null>(null)
   const [ratings, setRatings] = useState<Ratings>(emptyRatings)
   const [additionalComments, setAdditionalComments] = useState('')
@@ -91,7 +93,8 @@ function FallSurveyForm() {
   }
 
   const allRatingsAnswered = ratingQuestions.every(q => ratings[q.key] !== null)
-  const canSubmit = selectedMentors.length > 0 && onlyMentorHelped !== null && allRatingsAnswered
+  const hasOther = otherChecked && otherMentorName.trim().length > 0
+  const canSubmit = (selectedMentors.length > 0 || hasOther) && onlyMentorHelped !== null && allRatingsAnswered
 
   async function handleSubmit() {
     if (!canSubmit) {
@@ -106,7 +109,7 @@ function FallSurveyForm() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         email,
-        mentorNames: selectedMentors,
+        mentorNames: hasOther ? [...selectedMentors, otherMentorName.trim()] : selectedMentors,
         onlyMentorHelped,
         ratings,
         additionalComments,
@@ -190,6 +193,24 @@ function FallSurveyForm() {
               {name}
             </label>
           ))}
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14, cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={otherChecked}
+              onChange={e => setOtherChecked(e.target.checked)}
+              style={{ width: 18, height: 18 }}
+            />
+            Other
+          </label>
+          {otherChecked && (
+            <input
+              type="text"
+              value={otherMentorName}
+              onChange={e => setOtherMentorName(e.target.value)}
+              placeholder="Who helped you?"
+              style={{ fontSize: 13, padding: '8px 10px', borderRadius: 6, border: '0.5px solid #D3D1C7', marginLeft: 28 }}
+            />
+          )}
         </div>
       </div>
 
