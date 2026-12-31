@@ -142,48 +142,35 @@ function FallSurveyForm() {
 
   if (!email) {
     return (
-      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
-        <PageHeader />
-        <div style={{ maxWidth: 500, margin: '0 auto', padding: '1rem 1rem 3rem', textAlign: 'center' }}>
-          <p style={{ color: '#888780' }}>This link is missing some information. Please use the link from the text message we sent you.</p>
-        </div>
+      <main style={{ maxWidth: 500, margin: '0 auto', padding: '3rem 1rem', textAlign: 'center' }}>
+        <p style={{ color: '#888780' }}>This link is missing some information. Please use the link from the text message we sent you.</p>
       </main>
     )
   }
 
-  if (loading) {
-    return (
-      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
-        <PageHeader />
-        <p style={{ textAlign: 'center', color: '#888780' }}>Loading...</p>
-      </main>
-    )
-  }
+  if (loading) return <p style={{ padding: '2rem', color: '#888780' }}>Loading...</p>
 
   if (submitted) {
     return (
-      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
-        <PageHeader />
-        <div style={{ maxWidth: 500, margin: '0 auto', padding: '1rem 1rem 3rem', textAlign: 'center' }}>
-          <div style={{ background: '#E1F5EE', border: '0.5px solid #5DCAA5', borderRadius: 12, padding: '2rem' }}>
-            <p style={{ fontSize: 20, fontWeight: 500, color: '#085041', margin: '0 0 8px' }}>
-              Thanks for telling us about your experience!
-            </p>
-            <p style={{ fontSize: 14, color: '#0F6E56', margin: '0 0 16px' }}>
-              We would love to hear how your college applications worked out! Please use this link to tell us
-              which schools you've heard from and whether you were accepted, rejected or wait listed. We're rooting for you!
-            </p>
-            <a
-              href={`/college-outcomes?email=${encodeURIComponent(email)}`}
-              style={{
-                display: 'inline-block', fontSize: 14, fontWeight: 500,
-                background: '#582C83', color: '#ffffff', textDecoration: 'none',
-                padding: '10px 20px', borderRadius: 8,
-              }}
-            >
-              Tell us how it went →
-            </a>
-          </div>
+      <main style={{ maxWidth: 500, margin: '0 auto', padding: '3rem 1rem', textAlign: 'center' }}>
+        <div style={{ background: '#E1F5EE', border: '0.5px solid #5DCAA5', borderRadius: 12, padding: '2rem' }}>
+          <p style={{ fontSize: 20, fontWeight: 500, color: '#085041', margin: '0 0 8px' }}>
+            Thanks for telling us about your experience!
+          </p>
+          <p style={{ fontSize: 14, color: '#0F6E56', margin: '0 0 16px' }}>
+            We would love to hear how your college applications worked out! Please use this link to tell us
+            which schools you've heard from and whether you were accepted, rejected or wait listed. We're rooting for you!
+          </p>
+          <a
+            href={`/college-outcomes?email=${encodeURIComponent(email)}`}
+            style={{
+              display: 'inline-block', fontSize: 14, fontWeight: 500,
+              background: '#582C83', color: '#ffffff', textDecoration: 'none',
+              padding: '10px 20px', borderRadius: 8,
+            }}
+          >
+            Tell us how it went →
+          </a>
         </div>
       </main>
     )

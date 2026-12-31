@@ -85,11 +85,8 @@ function CollegeOutcomesForm() {
 
   if (!email) {
     return (
-      <main style={{ background: '#f5f4f0', minHeight: '100vh' }}>
-        <PageHeader />
-        <div style={{ maxWidth: 500, margin: '0 auto', padding: '1rem 1rem 3rem', textAlign: 'center' }}>
-          <p style={{ color: '#888780' }}>This link is missing some information. Please use the link we sent you.</p>
-        </div>
+      <main style={{ maxWidth: 500, margin: '0 auto', padding: '3rem 1rem', textAlign: 'center' }}>
+        <p style={{ color: '#888780' }}>This link is missing some information. Please use the link we sent you.</p>
       </main>
     )
   }
