@@ -77,6 +77,10 @@ function FallSurveyForm() {
       .then(r => r.json())
       .then(data => {
         setMentorNames(data.mentorNames ?? [])
+        // We already know which mentors this student worked with from their
+        // bookings, so pre-check those boxes — they can still uncheck one
+        // if it's wrong, but shouldn't have to re-select what we already know.
+        setSelectedMentors(data.mentorNames ?? [])
         if (data.alreadySubmitted) setSubmitted(true)
         setLoading(false)
       })
@@ -192,7 +196,7 @@ function FallSurveyForm() {
       {/* Only mentor */}
       <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1.25rem', marginBottom: 12 }}>
         <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 12px' }}>
-          My mentor was the only person who helped me with my essays.
+          Oakland Tech College Essay Mentor Program mentors were the only people who helped me with my essays.
         </p>
         <div style={{ display: 'flex', gap: 8 }}>
           {[{ label: 'Yes', value: true }, { label: 'No', value: false }].map(opt => (
