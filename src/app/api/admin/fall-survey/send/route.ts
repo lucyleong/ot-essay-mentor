@@ -46,7 +46,8 @@ export async function POST(request: NextRequest) {
     .from('student_bookings')
     .select(`
       student_email, student_name, student_phone, sms_consent,
-      appointment_slots ( start_time )
+      appointment_slots ( start_time ),
+      survey_responses ( respondent_type, additional_answers )
     `)
     .is('cancelled_at', null)
 
@@ -75,7 +76,19 @@ export async function POST(request: NextRequest) {
     return !!start && start >= startDate && start <= endDate
   }
 
-  type Node = { email: string; name: string; phone: string | null; canText: boolean; isPastInvite: boolean }
+  // A mentor-reported no-show or "did not meet" connection issue means this
+  // particular appointment never actually happened — doesn't make sense to
+  // ask "how was your session" about it. Only matters if ALL of a student's
+  // in-range appointments were like this; if even one actually happened,
+  // they still get surveyed.
+  const didNotMeet = (b: any) => (b.survey_responses ?? []).some((s: any) =>
+    s.respondent_type === 'mentor' && (
+      s.additional_answers?.no_show === 'Yes' ||
+      s.additional_answers?.meet_issue === 'Yes - did not meet'
+    )
+  )
+
+  type Node = { email: string; name: string; phone: string | null; canText: boolean; isPastInvite: boolean; didNotMeet: boolean }
   const nodes: Node[] = []
 
   for (const b of bookings ?? []) {
@@ -88,12 +101,13 @@ export async function POST(request: NextRequest) {
       phone:   b.student_phone || null,
       canText: !!b.student_phone && b.sms_consent === true,
       isPastInvite: false,
+      didNotMeet: didNotMeet(b),
     })
   }
   for (const inv of alreadyInvited ?? []) {
     const email = inv.student_email?.trim().toLowerCase()
     if (!email) continue
-    nodes.push({ email, name: inv.student_name ?? '', phone: inv.student_phone || null, canText: false, isPastInvite: true })
+    nodes.push({ email, name: inv.student_name ?? '', phone: inv.student_phone || null, canText: false, isPastInvite: true, didNotMeet: false })
   }
 
   const parent = nodes.map((_, i) => i)
@@ -139,6 +153,7 @@ export async function POST(request: NextRequest) {
 
     const bookingMembers = members.filter(m => !m.isPastInvite)
     if (bookingMembers.length === 0) continue
+    if (bookingMembers.every(m => m.didNotMeet)) continue // none of their sessions actually happened
 
     let email = bookingMembers[0].email
     for (const m of bookingMembers) {
