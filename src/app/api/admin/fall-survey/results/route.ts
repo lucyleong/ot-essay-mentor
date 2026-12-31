@@ -22,12 +22,41 @@ export async function GET(request: NextRequest) {
   const auth = await requireAdmin(request)
   if ('error' in auth) return auth.error
 
-  const [{ data: invites }, { data: responses, error }] = await Promise.all([
+  const [{ data: invites }, { data: responses, error }, { data: outcomes }] = await Promise.all([
     supabase.from('fall_survey_invites').select('student_email, responded_at'),
     supabase.from('fall_survey_responses').select('*'),
+    supabase.from('college_outcomes').select('id, student_email, school_name, decision, submitted_at').order('submitted_at', { ascending: false }),
   ])
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // college_outcomes doesn't store a name — look one up from each student's
+  // most recent booking, same as fall_survey_responses does at submit time.
+  const outcomeEmails = Array.from(new Set((outcomes ?? []).map((o: any) => o.student_email)))
+  const nameByEmail = new Map<string, string>()
+  if (outcomeEmails.length > 0) {
+    const { data: namedBookings } = await supabase
+      .from('student_bookings')
+      .select('student_email, student_name, booked_at')
+      .in('student_email', outcomeEmails)
+      .order('booked_at', { ascending: false })
+    for (const b of namedBookings ?? []) {
+      if (!nameByEmail.has(b.student_email) && b.student_name) nameByEmail.set(b.student_email, b.student_name)
+    }
+  }
+
+  const collegeOutcomes = (outcomes ?? []).map((o: any) => ({
+    id: o.id,
+    studentEmail: o.student_email,
+    studentName: nameByEmail.get(o.student_email) ?? null,
+    schoolName: o.school_name,
+    decision: o.decision,
+    submittedAt: o.submitted_at,
+  }))
+
+  const decisionCountMap = new Map<string, number>()
+  for (const o of collegeOutcomes) decisionCountMap.set(o.decision, (decisionCountMap.get(o.decision) ?? 0) + 1)
+  const decisionCounts = Array.from(decisionCountMap.entries())
 
   // Sort by whatever timestamp column the table actually has, newest first —
   // don't assume the exact column name since this table was hand-created.
@@ -71,5 +100,7 @@ export async function GET(request: NextRequest) {
     onlyMentorHelped,
     mentorCounts,
     responses: sortedResponses,
+    collegeOutcomes,
+    decisionCounts,
   })
 }

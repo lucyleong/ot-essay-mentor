@@ -2366,6 +2366,48 @@ const exportHeaders = await getAuthHeader()
                         </>
                       )
                     })()}
+
+                    {(() => {
+                      const decisionLabels: Record<string, string> = { accepted: 'Accepted', rejected: 'Rejected', waitlisted: 'Waitlisted' }
+                      const decisionColors: Record<string, { bg: string; color: string }> = {
+                        accepted:   { bg: '#E1F5EE', color: '#085041' },
+                        rejected:   { bg: '#FCEBEB', color: '#791F1F' },
+                        waitlisted: { bg: '#FAEEDA', color: '#854F0B' },
+                      }
+                      const outcomes = fallSurveyResults.collegeOutcomes ?? []
+                      return (
+                        <>
+                          <p style={{ fontWeight: 500, fontSize: 14, margin: '24px 0 10px' }}>College admissions decisions ({outcomes.length})</p>
+                          {outcomes.length === 0 ? (
+                            <p style={{ fontSize: 13, color: '#888780' }}>No decisions reported yet.</p>
+                          ) : (
+                            <>
+                              <div style={{ display: 'flex', gap: 16, marginBottom: 14, fontSize: 13 }}>
+                                {(fallSurveyResults.decisionCounts ?? []).map(([decision, count]: [string, number]) => (
+                                  <span key={decision} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                                    <span style={{ padding: '2px 8px', borderRadius: 20, fontSize: 12, fontWeight: 500, background: decisionColors[decision]?.bg ?? '#F1EFE8', color: decisionColors[decision]?.color ?? '#5F5E5A' }}>
+                                      {decisionLabels[decision] ?? decision}
+                                    </span>
+                                    {count}
+                                  </span>
+                                ))}
+                              </div>
+                              {outcomes.map((o: any) => (
+                                <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem', marginBottom: 8 }}>
+                                  <div>
+                                    <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 2px' }}>{o.studentName || o.studentEmail}</p>
+                                    <p style={{ fontSize: 13, color: '#5F5E5A', margin: 0 }}>{o.schoolName}</p>
+                                  </div>
+                                  <span style={{ padding: '3px 10px', borderRadius: 20, fontSize: 12, fontWeight: 500, background: decisionColors[o.decision]?.bg ?? '#F1EFE8', color: decisionColors[o.decision]?.color ?? '#5F5E5A' }}>
+                                    {decisionLabels[o.decision] ?? o.decision}
+                                  </span>
+                                </div>
+                              ))}
+                            </>
+                          )}
+                        </>
+                      )
+                    })()}
                   </>
                 )}
               </div>
