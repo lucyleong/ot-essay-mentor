@@ -471,7 +471,9 @@ const [savingResources, setSavingResources] = useState(false)
         const existing = (window as any).Chart.getChart(canvas)
         if (existing) existing.destroy()
 
-        const barColors = ['#582C83', '#1D9E75', '#D85A30', '#D4537E', '#378ADD', '#BA7517', '#639922', '#888780']
+        // Green/yellow/red by score, same read as the rest of the dashboard,
+        // rather than a rotating palette per bar.
+        const colorForAverage = (avg: number) => avg >= 4 ? '#1D9E75' : avg >= 3 ? '#E8A838' : '#E24B4A'
 
         new (window as any).Chart(canvas, {
           type: 'bar',
@@ -479,7 +481,7 @@ const [savingResources, setSavingResources] = useState(false)
             labels: entries.map(e => e.shortLabel),
             datasets: [{
               data: entries.map(e => e.average ?? 0),
-              backgroundColor: entries.map((_, i) => barColors[i % barColors.length]),
+              backgroundColor: entries.map(e => colorForAverage(e.average ?? 0)),
             }],
           },
           options: {
