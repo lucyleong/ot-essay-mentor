@@ -2330,11 +2330,11 @@ const exportHeaders = await getAuthHeader()
                       <div style={{ position: 'relative', height: Math.max(fallSurveyResults.ratingAverages.length * 32 + 40, 160) }}>
                         <canvas id="bar-fallsurvey-ratings" role="img" aria-label="Horizontal bar chart of average fall survey ratings, 1 to 5"></canvas>
                       </div>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0 0', borderTop: '0.5px solid #f0efe9', marginTop: 14, fontSize: 13 }}>
-                        <span style={{ color: '#5F5E5A' }}>Program mentors were the only ones who helped</span>
-                        <span style={{ fontWeight: 500 }}>
-                          {fallSurveyResults.onlyMentorHelped.yes} Yes / {fallSurveyResults.onlyMentorHelped.no} No
-                        </span>
+                      <div style={{ paddingTop: 14, borderTop: '0.5px solid #f0efe9', marginTop: 14 }}>
+                        <SurveyBar
+                          question="Program mentors were the only ones who helped"
+                          entries={[['Yes', fallSurveyResults.onlyMentorHelped.yes], ['No', fallSurveyResults.onlyMentorHelped.no]]}
+                        />
                       </div>
                     </div>
 
