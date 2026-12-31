@@ -8,14 +8,14 @@ const supabase = createClient(
 )
 
 const RATING_FIELDS = [
-  { key: 'rating_ease',          label: 'It was easy to work with my mentor' },
-  { key: 'rating_new_ideas',     label: 'My mentor gave me new ideas for my essays' },
-  { key: 'rating_next_steps',    label: 'I knew what to do next after each session' },
-  { key: 'rating_challenged',    label: 'My mentor challenged me to improve my writing' },
-  { key: 'rating_less_stressed', label: 'I felt less stressed about my essays' },
-  { key: 'rating_better_writer', label: 'I became a better writer' },
-  { key: 'rating_cares',         label: 'My mentor cared about my success' },
-  { key: 'rating_recommend',     label: 'I would recommend this program to a friend' },
+  { key: 'rating_ease',          label: 'It was easy to work with my mentor',             shortLabel: 'Easy to work with' },
+  { key: 'rating_new_ideas',     label: 'My mentor gave me new ideas for my essays',       shortLabel: 'New ideas' },
+  { key: 'rating_next_steps',    label: 'I knew what to do next after each session',       shortLabel: 'Knew next steps' },
+  { key: 'rating_challenged',    label: 'My mentor challenged me to improve my writing',   shortLabel: 'Challenged me' },
+  { key: 'rating_less_stressed', label: 'I felt less stressed about my essays',            shortLabel: 'Less stressed' },
+  { key: 'rating_better_writer', label: 'I became a better writer',                        shortLabel: 'Better writer' },
+  { key: 'rating_cares',         label: 'My mentor cared about my success',                shortLabel: 'Mentor cared' },
+  { key: 'rating_recommend',     label: 'I would recommend this program to a friend',      shortLabel: 'Would recommend' },
 ] as const
 
 export async function GET(request: NextRequest) {
@@ -45,7 +45,7 @@ export async function GET(request: NextRequest) {
       .map((r: any) => r[f.key])
       .filter((v: any): v is number => typeof v === 'number')
     const average = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null
-    return { key: f.key, label: f.label, average, count: values.length }
+    return { key: f.key, label: f.label, shortLabel: f.shortLabel, average, count: values.length }
   })
 
   const onlyMentorHelped = {

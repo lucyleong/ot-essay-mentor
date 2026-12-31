@@ -428,7 +428,7 @@ const [savingResources, setSavingResources] = useState(false)
   }, [activePanel, reports, chartsReady])
 
   useEffect(() => {
-    if (activePanel === 'fallsurvey' && fallSurveyResults?.mentorCounts?.length > 0 && chartsReady) {
+    if (activePanel === 'fallsurvey' && fallSurveyResults && chartsReady) {
       function renderPieChart(canvasId: string, entries: [string, number][], attemptsLeft = 40) {
         const canvas = document.getElementById(canvasId) as HTMLCanvasElement
         if (!canvas) {
@@ -461,7 +461,50 @@ const [savingResources, setSavingResources] = useState(false)
           },
         })
       }
-      renderPieChart('pie-fallsurvey-mentors', fallSurveyResults.mentorCounts)
+
+      function renderRatingsBar(canvasId: string, entries: { shortLabel: string; average: number | null }[], attemptsLeft = 40) {
+        const canvas = document.getElementById(canvasId) as HTMLCanvasElement
+        if (!canvas) {
+          if (attemptsLeft > 0) setTimeout(() => renderRatingsBar(canvasId, entries, attemptsLeft - 1), 150)
+          return
+        }
+        const existing = (window as any).Chart.getChart(canvas)
+        if (existing) existing.destroy()
+
+        const barColors = ['#582C83', '#1D9E75', '#D85A30', '#D4537E', '#378ADD', '#BA7517', '#639922', '#888780']
+
+        new (window as any).Chart(canvas, {
+          type: 'bar',
+          data: {
+            labels: entries.map(e => e.shortLabel),
+            datasets: [{
+              data: entries.map(e => e.average ?? 0),
+              backgroundColor: entries.map((_, i) => barColors[i % barColors.length]),
+            }],
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { min: 0, max: 5, ticks: { stepSize: 1 } },
+            },
+            plugins: {
+              legend: { display: false },
+              datalabels: {
+                color: '#ffffff',
+                font: { weight: 500, size: 12 },
+                formatter: (value: number) => value > 0 ? value.toFixed(2) : '',
+                anchor: 'end',
+                align: 'start',
+              },
+            },
+          },
+        })
+      }
+
+      if (fallSurveyResults.mentorCounts?.length > 0) renderPieChart('pie-fallsurvey-mentors', fallSurveyResults.mentorCounts)
+      if (fallSurveyResults.ratingAverages?.length > 0) renderRatingsBar('bar-fallsurvey-ratings', fallSurveyResults.ratingAverages)
     }
   }, [activePanel, fallSurveyResults, chartsReady])
 
@@ -2272,15 +2315,12 @@ const exportHeaders = await getAuthHeader()
                       ))}
                     </div>
 
-                    <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1.25rem', marginBottom: 20 }}>
-                      <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 12px' }}>Average ratings (1–5)</p>
-                      {fallSurveyResults.ratingAverages.map((r: any) => (
-                        <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '0.5px solid #f0efe9', fontSize: 13 }}>
-                          <span style={{ color: '#5F5E5A' }}>{r.label}</span>
-                          <span style={{ fontWeight: 500 }}>{r.average != null ? r.average.toFixed(2) : '—'} <span style={{ color: '#888780', fontWeight: 400 }}>({r.count})</span></span>
-                        </div>
-                      ))}
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0 0', fontSize: 13 }}>
+                    <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem', marginBottom: 20 }}>
+                      <p style={{ fontSize: 14, fontWeight: 500, margin: '0 0 10px' }}>Average ratings (1–5)</p>
+                      <div style={{ position: 'relative', height: Math.max(fallSurveyResults.ratingAverages.length * 32 + 40, 160) }}>
+                        <canvas id="bar-fallsurvey-ratings" role="img" aria-label="Horizontal bar chart of average fall survey ratings, 1 to 5"></canvas>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '14px 0 0', borderTop: '0.5px solid #f0efe9', marginTop: 14, fontSize: 13 }}>
                         <span style={{ color: '#5F5E5A' }}>Program mentors were the only ones who helped</span>
                         <span style={{ fontWeight: 500 }}>
                           {fallSurveyResults.onlyMentorHelped.yes} Yes / {fallSurveyResults.onlyMentorHelped.no} No
