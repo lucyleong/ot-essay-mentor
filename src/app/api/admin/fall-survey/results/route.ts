@@ -1,0 +1,64 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { createClient } from '@supabase/supabase-js'
+import { requireAdmin } from '@/lib/admin-auth'
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+)
+
+const RATING_FIELDS = [
+  { key: 'rating_ease',          label: 'It was easy to work with my mentor' },
+  { key: 'rating_new_ideas',     label: 'My mentor gave me new ideas for my essays' },
+  { key: 'rating_next_steps',    label: 'I knew what to do next after each session' },
+  { key: 'rating_challenged',    label: 'My mentor challenged me to improve my writing' },
+  { key: 'rating_less_stressed', label: 'I felt less stressed about my essays' },
+  { key: 'rating_better_writer', label: 'I became a better writer' },
+  { key: 'rating_cares',         label: 'My mentor cared about my success' },
+  { key: 'rating_recommend',     label: 'I would recommend this program to a friend' },
+] as const
+
+export async function GET(request: NextRequest) {
+  const auth = await requireAdmin(request)
+  if ('error' in auth) return auth.error
+
+  const [{ data: invites }, { data: responses, error }] = await Promise.all([
+    supabase.from('fall_survey_invites').select('student_email, responded_at'),
+    supabase.from('fall_survey_responses').select('*'),
+  ])
+
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+  // Sort by whatever timestamp column the table actually has, newest first —
+  // don't assume the exact column name since this table was hand-created.
+  const sortedResponses = [...(responses ?? [])].sort((a: any, b: any) => {
+    const ta = a.created_at ?? a.submitted_at ?? ''
+    const tb = b.created_at ?? b.submitted_at ?? ''
+    return tb.localeCompare(ta)
+  })
+
+  const totalInvited   = invites?.length ?? 0
+  const totalResponded = responses?.length ?? 0
+
+  const ratingAverages = RATING_FIELDS.map(f => {
+    const values = (responses ?? [])
+      .map((r: any) => r[f.key])
+      .filter((v: any): v is number => typeof v === 'number')
+    const average = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : null
+    return { key: f.key, label: f.label, average, count: values.length }
+  })
+
+  const onlyMentorHelped = {
+    yes: (responses ?? []).filter((r: any) => r.only_mentor_helped === true).length,
+    no:  (responses ?? []).filter((r: any) => r.only_mentor_helped === false).length,
+  }
+
+  return NextResponse.json({
+    totalInvited,
+    totalResponded,
+    responseRate: totalInvited > 0 ? totalResponded / totalInvited : null,
+    ratingAverages,
+    onlyMentorHelped,
+    responses: sortedResponses,
+  })
+}

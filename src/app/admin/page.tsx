@@ -178,6 +178,8 @@ const [chartsReady, setChartsReady] = useState(false)
   const [connected,   setConnected]   = useState(false)
   const [reports,     setReports]     = useState<any>(null)
 const [reportsLoading, setReportsLoading] = useState(false)
+const [fallSurveyResults, setFallSurveyResults] = useState<any>(null)
+const [fallSurveyResultsLoading, setFallSurveyResultsLoading] = useState(false)
   const [error,       setError]       = useState<string | null>(null)
   const [endSessionConfirm, setEndSessionConfirm] = useState('')
 const [endingSession,     setEndingSession]     = useState(false)
@@ -245,6 +247,10 @@ const [savingResources, setSavingResources] = useState(false)
   useEffect(() => {
     if (activePanel === 'reports') loadReports()
   }, [reportsMeetingType, demographicsCategories])
+
+  useEffect(() => {
+    if (activePanel === 'fallsurvey' && !fallSurveyResults) loadFallSurveyResults()
+  }, [activePanel])
 
   useEffect(() => {
     if (activePanel === 'qrcodes' && typeof window !== 'undefined' && (window as any).QRCode) {
@@ -738,8 +744,17 @@ async function toggleMentorVirtual(mentor: Mentor) {
     setReportsLoading(false)
   }
 
+  async function loadFallSurveyResults() {
+    setFallSurveyResultsLoading(true)
+    const res = await fetch('/api/admin/fall-survey/results', { headers: await getAuthHeader() })
+    const data = await res.json()
+    setFallSurveyResults(data)
+    setFallSurveyResultsLoading(false)
+  }
+
 const navItems = [
     { key: 'reports',   label: 'Reports' },
+    { key: 'fallsurvey', label: 'Fall Survey' },
     { key: 'bookings',  label: 'Appointments' },
     { key: 'schedules', label: 'Scheduling' },
     { key: 'walkin',    label: 'Walk-in Queue' },
@@ -2191,6 +2206,68 @@ const exportHeaders = await getAuthHeader()
 
                    </div>
                   </div>
+                )}
+              </div>
+            )}
+            {/* FALL SURVEY RESULTS */}
+            {activePanel === 'fallsurvey' && (
+              <div>
+                <h1 style={{ fontSize: 20, fontWeight: 500, margin: '0 0 4px' }}>Fall Survey</h1>
+                <p style={{ fontSize: 13, color: '#888780', margin: '0 0 24px' }}>
+                  Responses to the end-of-fall student survey.
+                </p>
+
+                {fallSurveyResultsLoading && <p style={{ color: '#888780' }}>Loading...</p>}
+
+                {fallSurveyResults && !fallSurveyResultsLoading && (
+                  <>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, marginBottom: 20 }}>
+                      {[
+                        { label: 'Invited',        value: fallSurveyResults.totalInvited },
+                        { label: 'Responded',      value: fallSurveyResults.totalResponded },
+                        { label: 'Response rate',  value: fallSurveyResults.responseRate != null ? `${Math.round(fallSurveyResults.responseRate * 100)}%` : '—' },
+                      ].map(stat => (
+                        <div key={stat.label} style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1rem' }}>
+                          <p style={{ fontSize: 22, fontWeight: 600, margin: '0 0 2px' }}>{stat.value}</p>
+                          <p style={{ fontSize: 12, color: '#888780', margin: 0 }}>{stat.label}</p>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1.25rem', marginBottom: 20 }}>
+                      <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 12px' }}>Average ratings (1–5)</p>
+                      {fallSurveyResults.ratingAverages.map((r: any) => (
+                        <div key={r.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: '0.5px solid #f0efe9', fontSize: 13 }}>
+                          <span style={{ color: '#5F5E5A' }}>{r.label}</span>
+                          <span style={{ fontWeight: 500 }}>{r.average != null ? r.average.toFixed(2) : '—'} <span style={{ color: '#888780', fontWeight: 400 }}>({r.count})</span></span>
+                        </div>
+                      ))}
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 0 0', fontSize: 13 }}>
+                        <span style={{ color: '#5F5E5A' }}>Program mentors were the only ones who helped</span>
+                        <span style={{ fontWeight: 500 }}>
+                          {fallSurveyResults.onlyMentorHelped.yes} Yes / {fallSurveyResults.onlyMentorHelped.no} No
+                        </span>
+                      </div>
+                    </div>
+
+                    <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 10px' }}>Individual responses ({fallSurveyResults.responses.length})</p>
+                    {fallSurveyResults.responses.length === 0 && (
+                      <p style={{ fontSize: 13, color: '#888780' }}>No responses yet.</p>
+                    )}
+                    {fallSurveyResults.responses.map((r: any) => (
+                      <div key={r.id} style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1rem', marginBottom: 10 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
+                          <p style={{ fontWeight: 500, fontSize: 14, margin: 0 }}>{r.student_name || r.student_email}</p>
+                          <p style={{ fontSize: 12, color: '#888780', margin: 0 }}>{(r.mentor_names ?? []).join(', ')}</p>
+                        </div>
+                        {r.additional_comments && (
+                          <p style={{ fontSize: 13, color: '#5F5E5A', margin: '6px 0 0', fontStyle: 'italic' }}>
+                            "{r.additional_comments}"{r.is_anonymous_to_mentor ? ' (anonymous to mentor)' : ''}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </>
                 )}
               </div>
             )}
