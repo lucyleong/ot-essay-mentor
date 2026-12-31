@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { requireAdmin } from '@/lib/admin-auth'
+import { FALL_SURVEY_DEFAULT_START } from '@/lib/fall-survey-window'
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -352,7 +353,7 @@ export async function GET(request: NextRequest) {
   // often have no appointment_slots row (slot_id is null until a mentor is
   // assigned), so fall back to booked_at — the actual walk-in date — rather
   // than excluding them outright.
-  const termStart = '2026-08-20T00:00:00-07:00'
+  const termStart = FALL_SURVEY_DEFAULT_START
   const uniqueStudentsHelped = new Set(
     (helpedData ?? [])
       .filter((b: any) => {
