@@ -1317,6 +1317,14 @@ headers: { 'Content-Type': 'application/json', ...await getAuthHeader() },
                {bookingStatus !== 'available' && bookingStatus !== 'expired' && <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem' }}>
               {(() => {
               const uniqueStudentNumbers = new Map<string, number>()
+              // In-person walk-ins only get an appointment_slot (and so a
+              // start_time) once a mentor picks them up — one cancelled
+              // before that never has one. Sorting/grouping by date falls
+              // back to when they were cancelled, or else when they booked
+              // (walked in), so they land near their actual visit instead
+              // of all clumping at one end with no header.
+              const effectiveSortTime = (b: any) =>
+                (b.appointment_slots as any)?.start_time ?? b.cancelled_at ?? b.booked_at ?? ''
               return bookings.filter(booking => {
                     const startTime = (booking.appointment_slots as any)?.start_time
                     const isPast = startTime ? new Date(startTime) < new Date() : false
@@ -1336,14 +1344,10 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                   }).sort((a, b) => {
                     if (bookingSort === 'student_name') return a.student_name.localeCompare(b.student_name)
                     if (bookingSort === 'start_time_asc') {
-                      const aTime = (a.appointment_slots as any)?.start_time ?? ''
-                      const bTime = (b.appointment_slots as any)?.start_time ?? ''
-                      return aTime.localeCompare(bTime)
+                      return effectiveSortTime(a).localeCompare(effectiveSortTime(b))
                     }
                     if (bookingSort === 'start_time_desc') {
-                      const aTime = (a.appointment_slots as any)?.start_time ?? ''
-                      const bTime = (b.appointment_slots as any)?.start_time ?? ''
-                      return bTime.localeCompare(aTime)
+                      return effectiveSortTime(b).localeCompare(effectiveSortTime(a))
                     }
                 return new Date(b.booked_at).getTime() - new Date(a.booked_at).getTime()
               }).reduce((acc: any[], booking, index, arr) => {
@@ -1357,14 +1361,18 @@ if (bookingMeetingType === 'in_person' && booking.meeting_type !== 'in_person') 
                     const isFirstInGroup = !isGroupedByStudent || index === 0 || arr[index - 1].student_email !== booking.student_email
                     const isLastInGroup = !isGroupedByStudent || index === arr.length - 1 || arr[index + 1].student_email !== booking.student_email
 
-                    // Add date header if sorting by date and date changes
-                    if ((bookingSort === 'start_time_asc' || bookingSort === 'start_time_desc') && startTime) {
-                      const dateStr = new Date(startTime).toLocaleDateString('en-US', { 
-                        weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles' 
+                    // Add date header if sorting by date and date changes — falls
+                    // back to cancelled_at/booked_at (see effectiveSortTime above)
+                    // so a cancelled walk-in with no start_time still gets a
+                    // header for its approximate date instead of none at all.
+                    const effectiveTime = effectiveSortTime(booking)
+                    if ((bookingSort === 'start_time_asc' || bookingSort === 'start_time_desc') && effectiveTime) {
+                      const dateStr = new Date(effectiveTime).toLocaleDateString('en-US', {
+                        weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles'
                       })
-                      const prevStartTime = index > 0 ? (arr[index-1].appointment_slots as any)?.start_time : null
-                      const prevDateStr = prevStartTime ? new Date(prevStartTime).toLocaleDateString('en-US', { 
-                        weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles' 
+                      const prevEffectiveTime = index > 0 ? effectiveSortTime(arr[index-1]) : null
+                      const prevDateStr = prevEffectiveTime ? new Date(prevEffectiveTime).toLocaleDateString('en-US', {
+                        weekday: 'long', month: 'long', day: 'numeric', timeZone: 'America/Los_Angeles'
                       }) : null
                       
                       if (dateStr !== prevDateStr) {
