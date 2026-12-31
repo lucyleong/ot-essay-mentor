@@ -57,6 +57,13 @@ function CollegeOutcomesForm() {
 
   useEffect(() => { loadOutcomes() }, [email])
 
+  function editOutcome(o: Outcome) {
+    setSchoolName(o.school_name)
+    setDecision(o.decision)
+    setJustAdded(false)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
   async function handleSubmit() {
     if (!schoolName.trim() || !decision) {
       setError('Please enter a school name and select a decision.')
@@ -112,7 +119,15 @@ function CollegeOutcomesForm() {
         </div>
       )}
 
+      {(() => {
+        const editing = outcomes.find(o => o.school_name.trim().toLowerCase() === schoolName.trim().toLowerCase())
+        return (
       <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1.25rem', marginBottom: 20 }}>
+        {editing && (
+          <p style={{ fontSize: 12, color: '#5F5E5A', margin: '0 0 12px' }}>
+            Updating what you told us about <strong>{editing.school_name}</strong>.
+          </p>
+        )}
         <label style={{ display: 'block', fontSize: 12, fontWeight: 500, color: '#5F5E5A', marginBottom: 4 }}>
           School name
         </label>
@@ -143,18 +158,25 @@ function CollegeOutcomesForm() {
           disabled={submitting}
           style={{ width: '100%', fontSize: 14, background: '#582C83', color: '#ffffff', border: 'none' }}
         >
-          {submitting ? 'Saving...' : 'Add this school'}
+          {submitting ? 'Saving...' : editing ? 'Update this school' : 'Add this school'}
         </button>
       </div>
+        )
+      })()}
 
       {!loading && outcomes.length > 0 && (
         <div>
           <p style={{ fontSize: 13, fontWeight: 500, color: '#5F5E5A', margin: '0 0 8px' }}>
-            What you've told us so far
+            What you've told us so far <span style={{ fontWeight: 400, color: '#888780' }}>— tap one to update it</span>
           </p>
           <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem' }}>
             {outcomes.map(o => (
-              <div key={o.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '0.5px solid #e8e6de' }}>
+              <div
+                key={o.id}
+                onClick={() => editOutcome(o)}
+                title="Click to update this school's decision"
+                style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '0.5px solid #e8e6de', cursor: 'pointer' }}
+              >
                 <p style={{ fontSize: 14, margin: 0 }}>{o.school_name}</p>
                 <span style={{
                   fontSize: 11, fontWeight: 500, padding: '2px 10px', borderRadius: 20,
