@@ -32,9 +32,22 @@ export async function GET(request: NextRequest) {
     .from('survey_responses')
     .select('booking_id, respondent_type, rating_overall, additional_answers')
 
+  const { data: aliases } = await supabase
+    .from('student_email_aliases')
+    .select('student_email, alias_email')
+
   if (!bookings) {
     return new NextResponse('No data', { status: 404 })
   }
+
+  // Build a lookup of old/alias emails a student used to be on file under,
+  // e.g. a school @ousd.org address consolidated onto their personal Gmail.
+  const aliasesByEmail = new Map<string, string[]>()
+  ;(aliases ?? []).forEach((a: any) => {
+    const list = aliasesByEmail.get(a.student_email) ?? []
+    list.push(a.alias_email)
+    aliasesByEmail.set(a.student_email, list)
+  })
 
   // Get all unique question texts sorted by sort_order
   const questionMap = new Map<number, string>()
@@ -71,6 +84,7 @@ export async function GET(request: NextRequest) {
   const headers = [
     'Student Name',
     'Email',
+    'Previously Used Email(s)',
     'Phone',
     'Confirmation Code',
     'Booked At',
@@ -110,6 +124,7 @@ export async function GET(request: NextRequest) {
     return [
       b.student_name,
       b.student_email,
+      (aliasesByEmail.get(b.student_email) ?? []).join('; '),
       b.student_phone ?? '',
       b.confirmation_code,
 formatShortDateNumericPST(b.booked_at),
