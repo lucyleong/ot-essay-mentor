@@ -169,7 +169,7 @@ function FallSurveyForm() {
               padding: '10px 20px', borderRadius: 8,
             }}
           >
-            Tell us how it went →
+            Report your admissions decisions →
           </a>
         </div>
       </main>
@@ -254,8 +254,11 @@ function FallSurveyForm() {
         <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 2px' }}>
           Please tell us more about your experience.
         </p>
-        <p style={{ fontSize: 12, color: '#888780', margin: '0 0 16px' }}>
+        <p style={{ fontSize: 12, color: '#888780', margin: '0 0 8px' }}>
           1 = strongly disagree. 5 = strongly agree.
+        </p>
+        <p style={{ fontSize: 12, color: '#888780', margin: '0 0 16px' }}>
+          If you saw more than one mentor, choose the answer that best fits your overall experience. You may also add a comment in the box below.
         </p>
         {ratingQuestions.map(q => (
           <RatingRow
