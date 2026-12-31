@@ -376,6 +376,7 @@ const [savingResources, setSavingResources] = useState(false)
       renderPie('pie-first-gen', reports.demographics.firstGen, false)
       renderPie('pie-private-counselor', reports.demographics.privateCounselor, false)
       renderPie('pie-immigrants', shortenImmigrantEntries(reports.demographics.immigrants ?? []), false)
+      renderPie('pie-help-with', reports.demographics.helpWith, false)
 
       function renderHorizontalBar(canvasId: string, entries: [string, number][], attemptsLeft = 40) {
         const canvas = document.getElementById(canvasId) as HTMLCanvasElement
@@ -423,7 +424,6 @@ const [savingResources, setSavingResources] = useState(false)
 
       renderHorizontalBar('bar-mentor-activity', reports.mentorActivity ?? [])
       renderHorizontalBar('bar-ethnicity', reports.demographics.ethnicity)
-      renderHorizontalBar('bar-help-with', reports.demographics.helpWith)
     }
   }, [activePanel, reports, chartsReady])
 
@@ -2239,10 +2239,13 @@ const exportHeaders = await getAuthHeader()
                       </div>
 
   {/* What they want help with */}
-                      <div style={{ gridColumn: '1 / -1' }}>
+                      <div>
                         <p style={{ fontSize: 14, fontWeight: 500, margin: '0 0 10px' }}>What students want help with</p>
-                        <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1rem', position: 'relative', height: Math.max(reports.demographics.helpWith.length * 40 + 60, 160) }}>
-                          <canvas id="bar-help-with" role="img" aria-label="Horizontal bar chart of what students want help with"></canvas>
+                        <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem' }}>
+                          <div style={{ position: 'relative', height: 200 }}>
+                            <canvas id="pie-help-with" role="img" aria-label="Pie chart of what students want help with"></canvas>
+                          </div>
+                          <PieLegend entries={reports.demographics.helpWith ?? []} />
                         </div>
                       </div>
 
