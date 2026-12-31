@@ -428,6 +428,44 @@ const [savingResources, setSavingResources] = useState(false)
   }, [activePanel, reports, chartsReady])
 
   useEffect(() => {
+    if (activePanel === 'fallsurvey' && fallSurveyResults?.mentorCounts?.length > 0 && chartsReady) {
+      function renderPieChart(canvasId: string, entries: [string, number][], attemptsLeft = 40) {
+        const canvas = document.getElementById(canvasId) as HTMLCanvasElement
+        if (!canvas) {
+          if (attemptsLeft > 0) setTimeout(() => renderPieChart(canvasId, entries, attemptsLeft - 1), 150)
+          return
+        }
+        const existing = (window as any).Chart.getChart(canvas)
+        if (existing) existing.destroy()
+
+        new (window as any).Chart(canvas, {
+          type: 'pie',
+          data: {
+            labels: entries.map(([label, count]) => `${label} (${count})`),
+            datasets: [{
+              data: entries.map(([, count]) => count),
+              backgroundColor: entries.map((_, i) => pieColors[i % pieColors.length]),
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              datalabels: {
+                color: '#ffffff',
+                font: { weight: 500, size: 12 },
+                formatter: (value: number) => value > 0 ? value : '',
+              },
+            },
+          },
+        })
+      }
+      renderPieChart('pie-fallsurvey-mentors', fallSurveyResults.mentorCounts)
+    }
+  }, [activePanel, fallSurveyResults, chartsReady])
+
+  useEffect(() => {
     if (activePanel !== 'bookings' || bookingStatus !== 'expired' || !chartsReady) return
 
     // Same bright palette the charts always used — just assigned by day
@@ -2250,16 +2288,23 @@ const exportHeaders = await getAuthHeader()
                       </div>
                     </div>
 
+                    {fallSurveyResults.mentorCounts.length > 0 && (
+                      <div style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '.75rem 1rem', marginBottom: 20 }}>
+                        <p style={{ fontSize: 14, fontWeight: 500, margin: '0 0 10px' }}>Mentors seen (by response)</p>
+                        <div style={{ position: 'relative', height: 220 }}>
+                          <canvas id="pie-fallsurvey-mentors" role="img" aria-label="Pie chart of how many fall survey responses mention each mentor"></canvas>
+                        </div>
+                        <PieLegend entries={fallSurveyResults.mentorCounts} />
+                      </div>
+                    )}
+
                     <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 10px' }}>Individual responses ({fallSurveyResults.responses.length})</p>
                     {fallSurveyResults.responses.length === 0 && (
                       <p style={{ fontSize: 13, color: '#888780' }}>No responses yet.</p>
                     )}
                     {fallSurveyResults.responses.map((r: any) => (
                       <div key={r.id} style={{ background: '#ffffff', border: '0.5px solid #e8e6de', borderRadius: 12, padding: '1rem', marginBottom: 10 }}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 4 }}>
-                          <p style={{ fontWeight: 500, fontSize: 14, margin: 0 }}>{r.student_name || r.student_email}</p>
-                          <p style={{ fontSize: 12, color: '#888780', margin: 0 }}>{(r.mentor_names ?? []).join(', ')}</p>
-                        </div>
+                        <p style={{ fontWeight: 500, fontSize: 14, margin: '0 0 4px' }}>{r.student_name || r.student_email}</p>
                         {r.additional_comments && (
                           <p style={{ fontSize: 13, color: '#5F5E5A', margin: '6px 0 0', fontStyle: 'italic' }}>
                             "{r.additional_comments}"{r.is_anonymous_to_mentor ? ' (anonymous to mentor)' : ''}

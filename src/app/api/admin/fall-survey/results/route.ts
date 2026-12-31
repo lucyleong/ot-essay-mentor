@@ -53,12 +53,23 @@ export async function GET(request: NextRequest) {
     no:  (responses ?? []).filter((r: any) => r.only_mentor_helped === false).length,
   }
 
+  // How many responses mention each mentor — a student who saw more than
+  // one mentor counts toward each of them.
+  const mentorCountMap = new Map<string, number>()
+  ;(responses ?? []).forEach((r: any) => {
+    ;(r.mentor_names ?? []).forEach((name: string) => {
+      mentorCountMap.set(name, (mentorCountMap.get(name) ?? 0) + 1)
+    })
+  })
+  const mentorCounts = Array.from(mentorCountMap.entries()).sort((a, b) => b[1] - a[1])
+
   return NextResponse.json({
     totalInvited,
     totalResponded,
     responseRate: totalInvited > 0 ? totalResponded / totalInvited : null,
     ratingAverages,
     onlyMentorHelped,
+    mentorCounts,
     responses: sortedResponses,
   })
 }
